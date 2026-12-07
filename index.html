@@ -611,6 +611,22 @@
     opacity: 0.85;
     font-size: 11px;
   }
+  .end-btn-row {
+    display: flex;
+    gap: 5px;
+    flex-wrap: wrap;
+    width: 100%;
+  }
+  .end-btn-row .chip {
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 4px 8px;
+    font-size: 11px;
+    line-height: 1.25;
+  }
   .slip-rows {
     padding: 6px 10px;
   }
@@ -1799,11 +1815,11 @@
     <div class="slip" id="threeEndBox" style="margin-bottom:12px;border-color:var(--accent);">
       <div class="slip-head" style="background:linear-gradient(135deg,#0f172a,#1e293b);gap:6px;flex-wrap:wrap;">
         <span>3️⃣ 3끝수(3·13·23·33·43) 3개 조합 · 5게임</span>
-        <div style="display:flex;gap:5px;">
-          <button type="button" class="chip" id="saveThreeEndBtn" onclick="saveThreeEndSet()" style="padding:3px 8px;font-size:11px;background:#fef3c7;color:#92400e;border:none;">📌 3끝수 저장</button>
-          <a class="chip" id="smsThreeLink" href="sms:?body=" onclick="return sendSms('three3', event)" style="padding:3px 8px;font-size:11px;background:#dcfce7;color:#166534;border:none;text-decoration:none;">📱 문자</a>
-          <button type="button" class="chip" style="padding:3px 8px;font-size:11px;background:var(--surface);color:var(--ink);border:1px solid var(--line);" onclick="shareThreeEnd()">🔗 공유</button>
-          <button type="button" class="chip" style="padding:3px 9px;font-size:11px;background:#fff;color:#0f172a;border:none;" onclick="generateThreeEndFive()">🔄 다시 뽑기</button>
+        <div class="end-btn-row">
+          <button type="button" class="chip" id="saveThreeEndBtn" onclick="saveThreeEndSet()" style="background:#fef3c7;color:#92400e;border:none;">📌 3끝수 저장</button>
+          <a class="chip" id="smsThreeLink" href="sms:?body=" onclick="return sendSms('three3', event)" style="background:#dcfce7;color:#166534;border:none;text-decoration:none;">📱 문자</a>
+          <button type="button" class="chip" style="background:var(--surface);color:var(--ink);border:1px solid var(--line);" onclick="shareThreeEnd()">🔗 공유</button>
+          <button type="button" class="chip" style="background:#fff;color:#0f172a;border:none;" onclick="generateThreeEndFive()">🔄 다시 뽑기</button>
         </div>
       </div>
       <div class="slip-rows" id="threeEndRows"></div>
@@ -1812,11 +1828,11 @@
     <div class="slip" id="oneEndBox" style="margin-bottom:12px;border-color:var(--teal);">
       <div class="slip-head" style="background:linear-gradient(135deg,#064e3b,#0f766e);gap:6px;flex-wrap:wrap;">
         <span>1️⃣ 1끝수(1·11·21·31·41) 3개 조합 · 5게임</span>
-        <div style="display:flex;gap:5px;flex-wrap:wrap;">
-          <button type="button" class="chip" id="saveOneEndBtn" onclick="saveOneEndSet()" style="padding:3px 8px;font-size:11px;background:#fef3c7;color:#92400e;border:none;">📌 1끝수 저장</button>
-          <a class="chip" id="smsOneLink" href="sms:?body=" onclick="return sendSms('one1', event)" style="padding:3px 8px;font-size:11px;background:#dcfce7;color:#166534;border:none;text-decoration:none;">📱 문자</a>
-          <button type="button" class="chip" style="padding:3px 8px;font-size:11px;background:var(--surface);color:var(--ink);border:1px solid var(--line);" onclick="shareOneEnd()">🔗 공유</button>
-          <button type="button" class="chip" style="padding:3px 9px;font-size:11px;background:#fff;color:#0f172a;border:none;" onclick="generateOneEndFive()">🔄 다시 뽑기</button>
+        <div class="end-btn-row">
+          <button type="button" class="chip" id="saveOneEndBtn" onclick="saveOneEndSet()" style="background:#fef3c7;color:#92400e;border:none;">📌 1끝수 저장</button>
+          <a class="chip" id="smsOneLink" href="sms:?body=" onclick="return sendSms('one1', event)" style="background:#dcfce7;color:#166534;border:none;text-decoration:none;">📱 문자</a>
+          <button type="button" class="chip" style="background:var(--surface);color:var(--ink);border:1px solid var(--line);" onclick="shareOneEnd()">🔗 공유</button>
+          <button type="button" class="chip" style="background:#fff;color:#0f172a;border:none;" onclick="generateOneEndFive()">🔄 다시 뽑기</button>
         </div>
       </div>
       <div class="slip-rows" id="oneEndRows"></div>
