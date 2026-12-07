@@ -53,7 +53,7 @@ create unique index if not exists lotto_profiles_referral_code_key on public.lot
 create index if not exists lotto_profiles_referred_by_idx on public.lotto_profiles (referred_by);
 create index if not exists lotto_profiles_membership_idx on public.lotto_profiles (membership_until);
 
--- 6자리 추천 코드 만들기 (헷갈리는 0·O·1·I 를 뺀 32자)
+-- 5자리 추천 코드 만들기 (앞 영문 1자 + 뒤 숫자 4자리, 예: A1234)
 create or replace function public.lotto_gen_code()
 returns text
 language plpgsql
@@ -61,14 +61,15 @@ security definer
 set search_path = public, pg_temp
 as $$
 declare
-  chars text := 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  code  text := '';
-  i     int;
+  letters text := 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+  digits  text := '0123456789';
+  code    text := '';
+  i       int;
 begin
   loop
-    code := '';
-    for i in 1..6 loop
-      code := code || substr(chars, 1 + floor(random() * length(chars))::int, 1);
+    code := substr(letters, 1 + floor(random() * length(letters))::int, 1);
+    for i in 1..4 loop
+      code := code || substr(digits, 1 + floor(random() * length(digits))::int, 1);
     end loop;
     exit when not exists (select 1 from public.lotto_profiles where referral_code = code);
   end loop;

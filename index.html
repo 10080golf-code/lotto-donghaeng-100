@@ -2352,14 +2352,17 @@ function closeInfo() {
 
 /* ---------- 멤버십 · 친구소개 ---------- */
 function makeRefCode() {
-  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const letters = "ABCDEFGHJKLMNPQRSTUVWXYZ";
+  const digits = "0123456789";
   let code = "";
   try {
-    const buf = new Uint32Array(6);
+    const buf = new Uint32Array(5);
     crypto.getRandomValues(buf);
-    for (let i = 0; i < 6; i++) code += chars[buf[i] % chars.length];
+    code += letters[buf[0] % letters.length];
+    for (let i = 1; i < 5; i++) code += digits[buf[i] % digits.length];
   } catch {
-    for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
+    code += letters[Math.floor(Math.random() * letters.length)];
+    for (let i = 1; i < 5; i++) code += digits[Math.floor(Math.random() * digits.length)];
   }
   return code;
 }
@@ -2367,8 +2370,8 @@ function makeRefCode() {
 function loadReferral() {
   let ref = null;
   try { ref = JSON.parse(localStorage.getItem(LS_REFERRAL) || "null"); } catch {}
-  if (!ref || !ref.code) {
-    ref = { code: makeRefCode(), invites: 0, lastAt: "" };
+  if (!ref || !ref.code || !/^[A-Z]\d{4}$/.test(ref.code)) {
+    ref = { code: makeRefCode(), invites: (ref && ref.invites) || 0, lastAt: (ref && ref.lastAt) || "" };
     try { localStorage.setItem(LS_REFERRAL, JSON.stringify(ref)); } catch {}
   }
   if (typeof ref.invites !== "number") ref.invites = 0;
@@ -2389,9 +2392,9 @@ function membershipState() {
   try { m = JSON.parse(localStorage.getItem(LS_MEMBER) || "null"); } catch {}
   const ref = loadReferral();
   const invites = ref.invites || 0;
-  const refWeeks = Math.min(invites, 4);
+  const refWeeks = Math.min(invites, 8);
   const refDays = refWeeks * 7;
-  const monthFree = invites >= 4;
+  const monthFree = invites >= 8;
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   let active = false;
