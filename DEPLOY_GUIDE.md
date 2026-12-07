@@ -131,12 +131,13 @@ git push -u origin main
 | 입금확인 | 안내만 | 입금자명·4,900원·**캡처 사진 업로드** → 신청 내역 |
 | 관리자 탭 | 숨김 | `is_admin = true` 계정에만 표시 |
 
-### 9-1. Supabase 프로젝트 만들기
-1. <https://supabase.com/dashboard> → **New project** (리전: Northeast Asia — Seoul)
-2. **Project Settings → API** 에서 두 값을 복사해 `config.js` 에 넣습니다.
-   - `Project URL` → `SUPABASE_URL`
-   - `anon public`(또는 `publishable`) 키 → `SUPABASE_ANON_KEY`
-   - ⚠️ `service_role`(비밀 키)는 절대 넣지 마세요. 공개되어도 되는 anon 키만 씁니다.
+### 9-1. Supabase 프로젝트 연결 (2026-12-07 완료)
+- `config.js` 에 로또 전용 프로젝트 값이 들어가 있습니다.
+  - `SUPABASE_URL`: `https://tgibbgbympdmvyvjamci.supabase.co`
+  - `SUPABASE_ANON_KEY`: `sb_publishable_…` (공개되어도 되는 publishable 키)
+  - ⚠️ `service_role`(비밀 키)는 절대 넣지 마세요.
+- 확인: `curl -H "apikey: <anon키>" https://tgibbgbympdmvyvjamci.supabase.co/auth/v1/health` → **200**
+- 아직 남은 일: **① 9-2 SQL 실행 ② 9-3 카카오 로그인 켜기**(현재 Kakao provider = OFF) ③ 9-4 관리자 지정
 
 ### 9-2. SQL 실행
 1. Supabase → **SQL Editor → New query**
@@ -214,3 +215,11 @@ select nickname, email, referral_code, is_admin, membership_until from public.lo
 | 서버 로직(mock) | `register_referral(ref_code)` 1회 호출 · 업로드 경로 `내UID/…` · 신청 amount=4900 · `approve_deposit_request(req_id, 30)` |
 | 콘솔 | 정적 모드·서버 모드 모두 오류 0 · JS 예외 0 · 360/390px 가로 넘침 0 |
 | SQL | 전체 97개 문장 파싱 통과 · plpgsql 함수 11개 본문 파싱 통과 |
+
+### 9-8. 2026-12-07 실제 서버 연결 확인
+| 항목 | 결과 |
+|---|---|
+| `config.js` 로드 | 라이브 페이지에서 실제 프로젝트 URL 적용 확인 |
+| supabase-js | CDN 로드·클라이언트 생성·세션 확인까지 콘솔 오류 0 |
+| 카카오 로그인 버튼 | `https://<ref>.supabase.co/auth/v1/authorize?provider=kakao&redirect_to=…` 로 이동 (12/12 검증) |
+| 남은 설정 | Supabase Kakao provider **OFF** → 9-3 을 켜야 실제 로그인 성공 |
