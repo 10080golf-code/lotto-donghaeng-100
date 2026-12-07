@@ -620,31 +620,31 @@
   }
   .end-btn-row .chip {
     white-space: nowrap;
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-rows: 20px 15px;
     align-items: center;
-    justify-content: center;
+    justify-items: center;
     gap: 2px;
     padding: 6px 2px;
     border-radius: 10px;
     text-align: center;
-    min-height: 44px;
+    min-height: 49px;
     box-sizing: border-box;
     font-size: 11px;
     font-weight: 700;
-    line-height: 1.2;
+    line-height: 1.15;
   }
   .end-btn-row .end-ico {
     font-size: 17px;
-    line-height: 1.05;
+    line-height: 1;
   }
   .end-btn-row .end-top {
-    font-size: 11px;
-    line-height: 1.15;
+    font-size: 11.5px;
+    line-height: 1.1;
   }
   .end-btn-row .end-bot {
     font-size: 11px;
-    line-height: 1.15;
+    line-height: 1.1;
   }
   .slip-rows {
     padding: 6px 10px;
@@ -1836,7 +1836,7 @@
         <span>3️⃣ 3끝수(3·13·23·33·43) 3개 조합 · 5게임</span>
         <div class="end-btn-row">
           <button type="button" class="chip" id="saveThreeEndBtn" onclick="saveThreeEndSet()" style="background:#fef3c7;color:#92400e;border:none;">
-            <span class="end-top">📌 3끝수</span>
+            <span class="end-top">3끝수</span>
             <span class="end-bot">저장</span>
           </button>
           <a class="chip" id="smsThreeLink" href="sms:?body=" onclick="return sendSms('three3', event)" style="background:#dcfce7;color:#166534;border:none;text-decoration:none;">
@@ -1861,7 +1861,7 @@
         <span>1️⃣ 1끝수(1·11·21·31·41) 3개 조합 · 5게임</span>
         <div class="end-btn-row">
           <button type="button" class="chip" id="saveOneEndBtn" onclick="saveOneEndSet()" style="background:#fef3c7;color:#92400e;border:none;">
-            <span class="end-top">📌 1끝수</span>
+            <span class="end-top">1끝수</span>
             <span class="end-bot">저장</span>
           </button>
           <a class="chip" id="smsOneLink" href="sms:?body=" onclick="return sendSms('one1', event)" style="background:#dcfce7;color:#166534;border:none;text-decoration:none;">
