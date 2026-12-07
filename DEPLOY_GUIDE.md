@@ -6,15 +6,17 @@ build가 필요 없는 **순수 정적 사이트**입니다. `index.html` 하나
 
 | 파일 | 설명 |
 |---|---|
-| `index.html` | 앱 전체 (화면·분석·문자 보내기·멤버십/친구소개·하단 사업자 정보 푸터·이용약관/개인정보처리방침/환불 모달) |
+| `index.html` | 앱 전체 (화면·분석·문자 보내기·멤버십/친구소개·카카오 로그인·입금확인·관리자·하단 사업자 정보 푸터·약관 모달) |
 | `draws_data.js` | 1~1253회 전체 당첨 데이터 (2026.12.05 추첨분까지) |
+| `config.js` | 서버 설정 — Supabase URL·anon 키·카카오 JS 키·입금 계좌 안내 (비워 두면 기존 정적 모드) |
+| `supabase_lotto.sql` | Supabase SQL Editor 에 붙여 넣는 서버 스키마 (회원·입금확인·사진 저장소·관리자 함수) |
 | `DEPLOY_GUIDE.md` | 이 문서 |
 
 ## 2. 월요일(2026-12-07) 배포 순서 — 약 5분
 
 1. <https://github.com/new> → **Repository name**: `lotto-donghaeng-100` → **Public** → **Create repository**
    - Public이어야 GitHub Pages(무료)가 켜집니다.
-2. 만든 저장소에서 **Add file → Upload files** 로 이 폴더의 파일 3개(`index.html`, `draws_data.js`, `DEPLOY_GUIDE.md`)를 올리고 **Commit changes**.
+2. 만든 저장소에서 **Add file → Upload files** 로 이 폴더의 파일 5개(`index.html`, `draws_data.js`, `config.js`, `supabase_lotto.sql`, `DEPLOY_GUIDE.md`)를 올리고 **Commit changes**.
 3. 저장소 **Settings → Pages → Build and deployment**
    - Source: **Deploy from a branch**
    - Branch: **main** / **/ (root)** → **Save**
@@ -27,8 +29,8 @@ build가 필요 없는 **순수 정적 사이트**입니다. `index.html` 하나
 ```bash
 cd work_lotto_web
 git init
-git add index.html draws_data.js DEPLOY_GUIDE.md
-git commit -m "로또 동행수 100: 정적 웹 + 휴대폰 문자 보내기 + 멤버십/친구소개"
+git add index.html draws_data.js config.js supabase_lotto.sql DEPLOY_GUIDE.md
+git commit -m "로또 동행수 100: 정적 웹 + 카카오 로그인·친구소개·입금확인·관리자"
 git branch -M main
 git remote add origin https://github.com/10080golf-code/lotto-donghaeng-100.git
 git push -u origin main
@@ -64,7 +66,7 @@ git push -u origin main
 - 저장(찜·보관 세트·다운로드 기록·생성 이력)·휴대폰 번호·멤버십/친구소개 기록은 모두 그 휴대폰 브라우저의 `localStorage`에만 남습니다.
 - **🌐 웹 전체 누적 당첨** 카드를 위해 생성한 번호는 `lotto_gen_history_v1`에 **회차별(다음 회차)로 최대 500게임, 최근 30회차**까지 쌓입니다. 회원 DB(Supabase) 연결 전이라 이 기기 안의 기록만 집계됩니다.
 
-## 6. 멤버십 · 친구소개 (현재는 테스트 화면)
+## 6. 멤버십 · 친구소개 (config.js 를 채우면 서버 모드 — 9장 참고)
 
 - 상단 **💎 멤버십 · 친구초대** 버튼 → 안내창
   - 🎉 **오픈 기념 프로모션 (~2027.02.28까지)**: 친구 1명 소개 가입당 1주(7일) 무제한 무료 → 4명 소개 시 한 달 무료!
@@ -113,3 +115,102 @@ git push -u origin main
 | 프로모션 문구 | `memberModal`·`inviteModal`·이용약관 제4조·환불 안내에 **~2027.02.28** · 2027년 3월 정식 전환 문구 반영 |
 | 모바일 폭 | 360px에서 가로 넘침 0px(페이지·약관 모달 모두 `scrollWidth == clientWidth`) |
 | JS 오류 | footer/legal 관련 `pageerror` 0 · `console.error` 0 |
+
+---
+
+## 9. 회원 · 입금확인 DB 연결 (2026-12-07 추가)
+
+`config.js` 의 `SUPABASE_URL` · `SUPABASE_ANON_KEY` 두 값을 채우면 아래 기능이 실제 서버에서 동작합니다.
+**비워 두면** 지금까지처럼 모든 번호 기능이 이 브라우저(localStorage)에만 저장되는 정적 모드로 동작하고, 콘솔 오류도 없습니다.
+
+| 기능 | 정적 모드(키 없음) | 서버 모드(키 있음) |
+|---|---|---|
+| 번호 생성·끝수·당첨확인·분석·문자 | 그대로 동작 | 그대로 동작 |
+| 카카오 로그인 | “로그인 준비 중” 안내 | 카카오 OAuth 로그인 |
+| 친구소개 | 이 폰의 테스트 카운터 | `?ref=` → 실제 가입 확인 후 추천인 **7일 적립** |
+| 입금확인 | 안내만 | 입금자명·4,900원·**캡처 사진 업로드** → 신청 내역 |
+| 관리자 탭 | 숨김 | `is_admin = true` 계정에만 표시 |
+
+### 9-1. Supabase 프로젝트 만들기
+1. <https://supabase.com/dashboard> → **New project** (리전: Northeast Asia — Seoul)
+2. **Project Settings → API** 에서 두 값을 복사해 `config.js` 에 넣습니다.
+   - `Project URL` → `SUPABASE_URL`
+   - `anon public`(또는 `publishable`) 키 → `SUPABASE_ANON_KEY`
+   - ⚠️ `service_role`(비밀 키)는 절대 넣지 마세요. 공개되어도 되는 anon 키만 씁니다.
+
+### 9-2. SQL 실행
+1. Supabase → **SQL Editor → New query**
+2. `supabase_lotto.sql` **전체**를 붙여 넣고 **Run**
+3. 다시 한 번 Run 해도 안전합니다(멱등). 만드는 것:
+   - `lotto_profiles` (회원·추천 코드·이용권 만료일·관리자)
+   - `lotto_deposit_requests` (입금확인 신청·승인/반려)
+   - `lotto_saved_sets` (저장 번호·회차·찜 서버 백업)
+   - Storage 버킷 `lotto-proofs` (비공개, 내 폴더 `내UID/*` 에만 업로드)
+   - RPC: `register_referral`, `approve_deposit_request`, `reject_deposit_request`,
+     `lotto_admin_stats`, `lotto_my_summary`, `lotto_ensure_profile`, `grant_membership`
+
+### 9-3. 카카오 로그인 켜기
+1. <https://developers.kakao.com> → 내 애플리케이션 → 해당 앱
+2. **카카오 로그인 → 활성화 설정: ON**
+3. **카카오 로그인 → Redirect URI** 에 아래를 등록
+   ```
+   https://<프로젝트ref>.supabase.co/auth/v1/callback
+   ```
+4. **동의항목**에서 `닉네임(profile_nickname)`을 선택 (이메일은 선택)
+5. Supabase → **Authentication → Providers → Kakao** 를 켜고
+   - `REST API 키`(카카오 Developers → 앱 키 → **REST API 키**)를 입력
+   - `Client Secret` 은 카카오에서 **보안 → Client Secret** 을 켠 뒤 같은 값을 입력(권장)
+   - ※ `config.js` 의 `KAKAO_JS_KEY` 는 **JavaScript 키**로, 카카오 SDK/공유용입니다. Supabase 카카오 로그인에는 **REST API 키**가 들어갑니다.
+6. Supabase → **Authentication → URL Configuration**
+   - `Site URL`: `https://10080golf-code.github.io/lotto-donghaeng-100/`
+   - `Redirect URLs`: 위 주소 + `http://localhost:*` (테스트용)
+
+### 9-4. 관리자 지정
+가입(카카오 로그인)을 한 번 한 뒤, SQL Editor 에서 본인 이메일로 실행합니다.
+
+```sql
+update public.lotto_profiles set is_admin = true where email = '6415980@naver.com';
+select nickname, email, referral_code, is_admin, membership_until from public.lotto_profiles order by created_at;
+```
+
+지정하면 상단에 **🛡️ 관리자** 탭이 나타납니다. (관리자 계정은 기존 이메일 로그인도 함께 켜 두면 편합니다: Authentication → Providers → Email)
+
+### 9-5. 입금 계좌 안내 채우기 (선택)
+`config.js` 의 `BANK_NAME` · `BANK_ACCOUNT` · `BANK_HOLDER` · `KAKAO_PAY_LINK` 를 채우면
+「🔐 입금확인」 창에 그대로 표시됩니다. 비워 두면 문의 이메일 안내가 나옵니다.
+
+### 9-6. 운영 흐름
+1. 친구가 `?ref=내코드` 링크로 접속 → 카카오 로그인 → **자동으로 추천인 등록**
+   → 추천인 이용권이 `지금(또는 기존 만료일) + 7일` 로 늘어납니다. (2027-02-28 까지, 1인 1회)
+2. 회원이 계좌이체·카카오페이 송금 후 **🔐 입금확인**에 입금자명·4,900원·캡처 사진을 올림
+3. 관리자 탭 → **대기 중인 입금확인** → 캡처 확인 → **✅ 30일 무제한 승인**
+   → 그 회원의 `membership_until` 이 `지금(또는 기존 만료일) + 30일` 로 늘어납니다. (이미 처리된 건은 다시 승인해도 중복 연장되지 않음)
+4. 오픈 이벤트(~2027-02-28): 실제 가입 10명 이상 소개한 회원 중 최다 추천 TOP 10에게 1년 무제한
+   → 관리자 탭의 **추천인 TOP 10** 에서 확인하고, 아래 SQL 로 지급합니다.
+   ```sql
+   select public.grant_membership('<회원 UUID>', 365);
+   ```
+
+### 9-7. 확인 포인트
+- 입금 캡처는 `lotto-proofs` **비공개** 버킷에 올라가고, 본인과 관리자만 서명 URL 로 봅니다.
+- 회원은 자기 프로필의 `nickname` 만 바꿀 수 있고, `is_admin` · `membership_until` · `referred_by` 는 서버 함수(관리자 확인)로만 바뀝니다.
+- `?ref=` 코드는 대소문자 구분 없이 처리되고, 내 코드·없는 코드는 적립되지 않습니다.
+- 승인은 `status = 'pending'` 인 건만 처리되어, 버튼을 두 번 눌러도 30일이 두 번 붙지 않습니다.
+
+---
+
+## 10. 2026-12-07 검증 결과 (회원·입금확인 UI)
+
+모바일 390px · 360px 기준, Chromium(Playwright) 자동 검증 41항목 통과 / 0실패.
+
+| 항목 | 결과 |
+|---|---|
+| 기존 기능 | 100게임 생성(20장) · 3끝수/1끝수 5게임 박스 · 번호 다시 뽑기 · 당첨확인·분석 탭 · SMS 링크(`sms:01037710880?body=…`) 정상 |
+| 상단 계정 줄 | 로그인 전 “카카오 로그인” / 로그인 후 `닉네임 · ✓ 이용 중 · ~2027.01.06 (D-30)` + 입금확인·관리자·로그아웃 |
+| 멤버십 창 | 기존 프로모션(~2027.02.28 · 4,900원 · TOP 10) 문구 유지 + 내 이용권·추천 코드·서버 집계·입금확인 버튼 |
+| 초대 | 초대 문구·SMS·공유에 `?ref=내코드` 자동 포함, `?ref=` 접속 시 상단 배너 |
+| 입금확인 | 입금자명·4,900원·캡처 사진(내 폴더 업로드)·메모·신청 내역(대기/승인/반려) |
+| 관리자 탭 | `is_admin` 계정에만 노출 · 전체 회원/최근 7일 신규/이용 중/대기 건 · 추천인 TOP 10 · 캡처 미리보기 · `30일 무제한 승인`/`반려` |
+| 서버 로직(mock) | `register_referral(ref_code)` 1회 호출 · 업로드 경로 `내UID/…` · 신청 amount=4900 · `approve_deposit_request(req_id, 30)` |
+| 콘솔 | 정적 모드·서버 모드 모두 오류 0 · JS 예외 0 · 360/390px 가로 넘침 0 |
+| SQL | 전체 97개 문장 파싱 통과 · plpgsql 함수 11개 본문 파싱 통과 |
