@@ -400,9 +400,20 @@ begin
   end if;
 
   if v_now < v_promo_end then
-    update public.lotto_profiles
-       set membership_until = greatest(coalesce(membership_until, v_now), v_now) + interval '7 days'
-     where id = v_ref.id;
+    declare
+      v_ref_cnt int;
+    begin
+      select count(*)::int into v_ref_cnt from public.lotto_profiles where referred_by = v_ref.id;
+      if v_ref_cnt >= 8 then
+        update public.lotto_profiles
+           set membership_until = greatest(coalesce(membership_until, v_now), v_now, timestamptz '2027-02-28 23:59:59+09')
+         where id = v_ref.id;
+      else
+        update public.lotto_profiles
+           set membership_until = greatest(coalesce(membership_until, v_now), v_now) + interval '7 days'
+         where id = v_ref.id;
+      end if;
+    end;
     v_extended := true;
   end if;
 
