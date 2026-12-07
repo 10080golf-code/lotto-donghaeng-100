@@ -2967,7 +2967,7 @@ function depositFormHtml() {
     ? `<div class="dep-bank">🏦 <b>${escapeHtml(bankName || "입금 계좌")}</b> ${escapeHtml(bankAccount)}${bankHolder ? ` · 예금주 ${escapeHtml(bankHolder)}` : ""}
         ${kakao ? `<br>💛 카카오페이: <a href="${escapeHtml(kakao)}" target="_blank" rel="noopener" style="color:var(--teal);">송금 링크 열기</a>` : ""}
         <br>입금 금액은 <b>4,900원</b>입니다.</div>`
-    : `<div class="dep-bank">🏦 입금 계좌·카카오페이 송금 링크는 준비 중이에요. 문의 <b>mares112@naver.com</b> 으로 계좌를 받아 입금한 뒤, 아래에 캡처 사진을 올려 주세요.</div>`;
+    : `<div class="dep-bank">🏦 <b>입금 계좌는 정식 오픈과 함께 안내됩니다.</b><br>오픈 전(~2027.02.28)까지는 <b>친구초대 프로모션</b>으로 무료 이용하실 수 있어요!</div>`;
   return `
     <div class="dep-plan">💎 <b>월 4,900원 · 30일 무제한</b><br>입금 후 <b>입금 캡처 사진</b>을 올려 주세요. 관리자가 확인하면 30일 무제한이 바로 열립니다.</div>
     ${bank}
