@@ -1,0 +1,27 @@
+{
+  "name": "로또 동행수 100",
+  "short_name": "로또 동행수 100",
+  "description": "1~1253회 당첨 데이터로 반복수·동행수 조합 100게임을 뽑고 당첨을 확인하는 로또 분석 앱",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f6f3ec",
+  "theme_color": "#0f172a",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
