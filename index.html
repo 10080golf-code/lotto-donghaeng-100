@@ -2407,10 +2407,6 @@ function referralProgressHtml(count) {
   const ref = loadReferral();
   const n = Math.min(typeof count === "number" ? count : (ref.invites || 0), 8);
   const pct = (n / 8) * 100;
-function referralProgressHtml(count) {
-  const ref = loadReferral();
-  const n = Math.min(typeof count === "number" ? count : (ref.invites || 0), 8);
-  const pct = (n / 8) * 100;
   const label = n >= 8 ? "8/8명 (2월 말까지 100% 무료 달성!)" : `${n}/8명 (${n}주)`;
   return `
     <div class="ref-progress">
