@@ -1,0 +1,3605 @@
+<!doctype html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>로또 동행수 100</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #f6f3ec;
+    --surface: #ffffff;
+    --surface-2: #efebe0;
+    --ink: #1a1b1e;
+    --ink-sub: #5c5f66;
+    --line: #dfd9cb;
+    --accent: #c92a2a;
+    --accent-soft: #fff0f0;
+    --gold: #d97706;
+    --gold-soft: #fef3c7;
+    --teal: #0f766e;
+    --teal-soft: #ccfbf1;
+    --slip-head: #1e293b;
+    --slip-head-ink: #f8fafc;
+    --shadow: 0 2px 10px rgba(26, 27, 30, 0.06);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #121316;
+      --surface: #1b1d22;
+      --surface-2: #24272e;
+      --ink: #f1f3f5;
+      --ink-sub: #a1a6b0;
+      --line: #2f333c;
+      --accent: #ff6b6b;
+      --accent-soft: #351c1e;
+      --gold: #fbbf24;
+      --gold-soft: #332811;
+      --teal: #2dd4bf;
+      --teal-soft: #12312e;
+      --slip-head: #0f172a;
+      --slip-head-ink: #f1f5f9;
+      --shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+    }
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .wrap {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 12px 14px calc(28px + env(safe-area-inset-bottom));
+  }
+
+  /* Header Banner */
+  .hero {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 14px 16px;
+    box-shadow: var(--shadow);
+    margin-bottom: 12px;
+  }
+  .hero-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    min-width: 0;
+  }
+  .brand h1 {
+    margin: 0;
+    font-family: "Jua", "Gaegu", "Pretendard", sans-serif;
+    font-size: 23px;
+    font-weight: 400;
+    letter-spacing: 0.01em;
+    line-height: 1.25;
+    white-space: nowrap;
+  }
+  .oh-wood { color: #16a34a; }
+  .oh-fire { color: #e11d48; }
+  .oh-earth { color: #d97706; }
+  .oh-metal { color: #64748b; }
+  .oh-water { color: #2563eb; }
+  .gold-100 {
+    font-size: 22px;
+    color: #d97706;
+    background: linear-gradient(135deg, #d97706 0%, #f59e0b 45%, #b45309 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    filter: drop-shadow(0 1px 2px rgba(245, 158, 11, 0.25));
+  }
+  @media (prefers-color-scheme: dark) {
+    .oh-wood { color: #4ade80; }
+    .oh-fire { color: #fb7185; }
+    .oh-earth { color: #fbbf24; }
+    .oh-metal { color: #e2e8f0; }
+    .oh-water { color: #60a5fa; }
+    .gold-100 {
+      color: #fbbf24;
+      background: linear-gradient(135deg, #fef08a 0%, #fbbf24 50%, #f59e0b 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      filter: drop-shadow(0 1px 4px rgba(251, 191, 36, 0.35));
+    }
+  }
+  .badge {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    white-space: nowrap;
+    line-height: 1.4;
+  }
+  .sync-btn {
+    border: 1px solid var(--line);
+    background: var(--surface-2);
+    color: var(--ink);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 7px 11px;
+    border-radius: 999px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .sync-btn:active { transform: scale(0.97); }
+  .sync-btn:disabled { opacity: 0.55; cursor: default; }
+
+  .latest-row {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px dashed var(--line);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .latest-label {
+    font-size: 12px;
+    color: var(--ink-sub);
+  }
+  .latest-label strong {
+    color: var(--ink);
+    font-family: "JetBrains Mono", monospace;
+  }
+  .balls-inline {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+  .plus-sep {
+    font-weight: 700;
+    color: var(--ink-sub);
+    font-size: 13px;
+    margin: 0 2px;
+  }
+
+  /* Lotto Ball */
+  .ball {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 12px;
+    font-weight: 700;
+    color: #fff;
+    text-shadow: 0 1px 1px rgba(0,0,0,0.28);
+    flex-shrink: 0;
+    position: relative;
+  }
+  .ball.sm { width: 25px; height: 25px; font-size: 11px; }
+  .ball.lg { width: 34px; height: 34px; font-size: 14px; }
+  .ball.c1 { background: radial-gradient(circle at 32% 30%, #ffd84d, #e0a800); color: #2b2100; text-shadow: none; }
+  .ball.c2 { background: radial-gradient(circle at 32% 30%, #74c0fc, #228be6); }
+  .ball.c3 { background: radial-gradient(circle at 32% 30%, #ff8787, #e03131); }
+  .ball.c4 { background: radial-gradient(circle at 32% 30%, #adb5bd, #6c757d); }
+  .ball.c5 { background: radial-gradient(circle at 32% 30%, #a9e34b, #5c940d); }
+  .ball.is-repeat::after {
+    content: "";
+    position: absolute;
+    inset: -2px;
+    border-radius: 50%;
+    border: 2px solid var(--accent);
+    pointer-events: none;
+  }
+
+  /* Navigation Tabs */
+  .tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .tab-btn {
+    border: 1.5px solid #e2e8f0;
+    background: #ffffff;
+    color: #0f172a;
+    font-size: 14.5px;
+    font-weight: 800;
+    padding: 12px 10px;
+    border-radius: 13px;
+    cursor: pointer;
+    min-width: 0;
+    white-space: nowrap;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+    transition: 0.15s ease;
+  }
+  .tab-btn[data-tab="check"] {
+    background: linear-gradient(135deg, #fff1f2 0%, #ffe4e6 100%);
+    border-color: #fb7185;
+    color: #9f1239;
+  }
+  .tab-btn[data-tab="stats"] {
+    background: linear-gradient(135deg, #ecfeff 0%, #cffafe 100%);
+    border-color: #2dd4bf;
+    color: #115e59;
+  }
+  .tab-btn.active {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.14);
+    border-width: 2px;
+  }
+  @media (prefers-color-scheme: dark) {
+    .tab-btn[data-tab="check"] {
+      background: linear-gradient(135deg, #3b1219 0%, #4c1d24 100%);
+      border-color: #fb7185;
+      color: #fecdd3;
+    }
+    .tab-btn[data-tab="stats"] {
+      background: linear-gradient(135deg, #0b2e33 0%, #134e4a 100%);
+      border-color: #2dd4bf;
+      color: #ccfbf1;
+    }
+  }
+
+  /* Check Panel */
+  .ball.dim { opacity: 0.35; filter: grayscale(0.4); }
+  .ball.hit { box-shadow: 0 0 0 2.5px #10b981, 0 2px 6px rgba(16, 185, 129, 0.45); transform: scale(1.06); }
+  .ball.hit-bonus { box-shadow: 0 0 0 2.5px #f59e0b, 0 2px 6px rgba(245, 158, 11, 0.45); transform: scale(1.06); }
+  .check-summary-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+    margin: 10px 0;
+  }
+  .rank-box {
+    background: var(--surface-2);
+    border-radius: 10px;
+    padding: 8px 4px;
+    text-align: center;
+    border: 1px solid var(--line);
+  }
+  .rank-box.has-win {
+    background: var(--teal-soft);
+    border-color: var(--teal);
+  }
+  .rank-box .rk-name { font-size: 11px; color: var(--ink-sub); font-weight: 700; }
+  .rank-box .rk-cnt { font-family: "JetBrains Mono", monospace; font-size: 16px; font-weight: 700; margin-top: 2px; }
+  .rank-badge {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: var(--surface-2);
+    color: var(--ink-sub);
+    white-space: nowrap;
+  }
+  .rank-badge.win1, .rank-badge.win2, .rank-badge.win3 {
+    background: var(--accent);
+    color: #fff;
+  }
+  .rank-badge.win4, .rank-badge.win5 {
+    background: var(--teal);
+    color: #fff;
+  }
+  select.ctrl-select {
+    border: 1px solid var(--line);
+    background: var(--surface-2);
+    color: var(--ink);
+    border-radius: 8px;
+    padding: 7px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* Controls Card */
+  .ctrl-card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 14px;
+    box-shadow: var(--shadow);
+    margin-bottom: 12px;
+  }
+  .ctrl-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+  .ctrl-row:last-child { margin-bottom: 0; }
+  .ctrl-label {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ink-sub);
+    min-width: 58px;
+  }
+  .chip-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    flex: 1;
+    min-width: 0;
+  }
+  .chip {
+    border: 1px solid var(--line);
+    background: var(--surface-2);
+    color: var(--ink);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 11px;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  .chip.active {
+    background: var(--ink);
+    color: var(--surface);
+    border-color: var(--ink);
+  }
+  .chip[data-mode] {
+    padding: 9px 13px;
+    font-size: 13px;
+    font-weight: 800;
+    border-radius: 12px;
+    transition: transform 0.12s, box-shadow 0.15s, background 0.15s;
+  }
+  .chip[data-mode="balanced"] {
+    background: #ecfdf5;
+    border: 1.5px solid #34d399;
+    color: #065f46;
+  }
+  .chip[data-mode="balanced"].active {
+    background: linear-gradient(135deg, #059669 0%, #10b981 100%);
+    border-color: #047857;
+    color: #ffffff;
+    box-shadow: 0 4px 12px rgba(16, 185, 129, 0.32);
+  }
+  .chip[data-mode="carry"] {
+    background: #eff6ff;
+    border: 1.5px solid #60a5fa;
+    color: #1e40af;
+  }
+  .chip[data-mode="carry"].active {
+    background: linear-gradient(135deg, #2563eb 0%, #3b82f6 100%);
+    border-color: #1d4ed8;
+    color: #ffffff;
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.34);
+  }
+  .chip[data-mode="hotpair"] {
+    background: #fff1f2;
+    border: 1.5px solid #fb7185;
+    color: #9f1239;
+  }
+  .chip[data-mode="hotpair"].active {
+    background: linear-gradient(135deg, #e11d48 0%, #f43f5e 100%);
+    border-color: #be123c;
+    color: #ffffff;
+    box-shadow: 0 4px 12px rgba(225, 29, 72, 0.34);
+  }
+  @media (prefers-color-scheme: dark) {
+    .chip[data-mode="balanced"] { background: rgba(16, 185, 129, 0.14); border-color: #10b981; color: #6ee7b7; }
+    .chip[data-mode="balanced"].active { background: linear-gradient(135deg, #059669 0%, #10b981 100%); color: #fff; }
+    .chip[data-mode="carry"] { background: rgba(59, 130, 246, 0.16); border-color: #3b82f6; color: #93c5fd; }
+    .chip[data-mode="carry"].active { background: linear-gradient(135deg, #2563eb 0%, #3b82f6 100%); color: #fff; }
+    .chip[data-mode="hotpair"] { background: rgba(244, 63, 94, 0.16); border-color: #f43f5e; color: #fda4af; }
+    .chip[data-mode="hotpair"].active { background: linear-gradient(135deg, #e11d48 0%, #f43f5e 100%); color: #fff; }
+  }
+  .mode-hint-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 5px 10px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 800;
+    background: #fef3c7;
+    border: 1.5px solid #f59e0b;
+    color: #92400e;
+    white-space: nowrap;
+  }
+  @media (prefers-color-scheme: dark) {
+    .mode-hint-pill { background: rgba(245, 158, 11, 0.16); border-color: #f59e0b; color: #fcd34d; }
+  }
+  .chip[data-mode].active::before {
+    content: "✓ ";
+    font-weight: 900;
+  }
+  .filter-box {
+    border: 1.5px solid var(--teal) !important;
+    background: rgba(13, 148, 136, 0.05) !important;
+    padding: 12px 14px !important;
+  }
+  .filter-box summary {
+    font-size: 14px !important;
+    font-weight: 800 !important;
+    flex-wrap: wrap;
+    gap: 2px 10px;
+    align-items: baseline;
+  }
+  .filter-box summary > span:first-child { flex: 1 1 auto; min-width: 0; }
+  .filter-box summary > span:last-child { flex: 0 0 auto; white-space: nowrap; margin-left: auto; }
+  #filterSummary { white-space: nowrap; display: inline-block; }
+
+  .strategy-desc {
+    font-size: 12px;
+    color: var(--ink-sub);
+    background: var(--surface-2);
+    padding: 8px 11px;
+    border-radius: 10px;
+    line-height: 1.45;
+    margin-bottom: 10px;
+  }
+
+  /* Collapsible Fixed/Exclude */
+  details.filter-box {
+    margin-bottom: 10px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 8px 10px;
+    background: var(--surface-2);
+  }
+  details.filter-box summary {
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ink);
+    list-style: none;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .num-grid-mini {
+    display: grid;
+    grid-template-columns: repeat(9, 1fr);
+    gap: 4px;
+    margin-top: 8px;
+  }
+  @media (min-width: 640px) {
+    .num-grid-mini { grid-template-columns: repeat(15, 1fr); }
+  }
+  .mini-num {
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--ink);
+    border-radius: 6px;
+    padding: 5px 0;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: center;
+  }
+  .mini-num.fix {
+    background: var(--teal);
+    color: #fff;
+    border-color: var(--teal);
+  }
+  .mini-num.exc {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+    text-decoration: line-through;
+  }
+
+  .action-bar {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  @media (min-width: 640px) {
+    .action-bar { grid-template-columns: 2fr 1fr 1fr 1fr 1fr; }
+  }
+  .btn-primary {
+    border: none;
+    background: var(--accent);
+    color: #fff;
+    font-family: "Do Hyeon", "Pretendard", sans-serif;
+    font-size: 17px;
+    padding: 12px 16px;
+    border-radius: 12px;
+    cursor: pointer;
+    letter-spacing: 0.3px;
+  }
+  .btn-primary:active { transform: scale(0.98); }
+  .sub-actions {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+  }
+  @media (min-width: 640px) {
+    .sub-actions { display: contents; }
+  }
+  .btn-sec {
+    border: 1px solid var(--line);
+    background: var(--surface-2);
+    color: var(--ink);
+    font-size: 12px;
+    font-weight: 700;
+    padding: 10px 8px;
+    border-radius: 10px;
+    cursor: pointer;
+    text-align: center;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+  }
+
+  .summary-strip {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 10px;
+    padding: 0 2px;
+    font-size: 12px;
+    color: var(--ink-sub);
+  }
+  .legend-dot {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .ring-sample {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    border: 2px solid var(--accent);
+    display: inline-block;
+  }
+
+  /* Slip Grid */
+  .slips-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  @media (min-width: 720px) {
+    .slips-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (min-width: 1060px) {
+    .slips-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  .slip {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: var(--shadow);
+    min-width: 0;
+  }
+  .slip-head {
+    background: var(--slip-head);
+    color: var(--slip-head-ink);
+    padding: 7px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .slip-head span.mono {
+    font-family: "JetBrains Mono", monospace;
+    opacity: 0.85;
+    font-size: 11px;
+  }
+  .slip-rows {
+    padding: 6px 10px;
+  }
+  .game-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 6px 2px;
+    border-bottom: 1px dashed var(--line);
+  }
+  .game-row:last-child { border-bottom: none; }
+  .game-left {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+  .game-label {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--ink-sub);
+    width: 14px;
+    text-align: center;
+    flex-shrink: 0;
+  }
+  .game-balls {
+    display: flex;
+    gap: 4px;
+    flex-wrap: nowrap;
+  }
+  .game-meta {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-shrink: 0;
+  }
+  .meta-tag {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 10px;
+    padding: 2px 5px;
+    border-radius: 5px;
+    background: var(--surface-2);
+    color: var(--ink-sub);
+    white-space: nowrap;
+  }
+  .star-btn {
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    font-size: 16px;
+    line-height: 1;
+    padding: 2px;
+    color: var(--ink-sub);
+  }
+  .star-btn.on { color: #f59e0b; }
+
+  /* Stats Panel */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  @media (min-width: 780px) {
+    .stats-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 14px;
+    box-shadow: var(--shadow);
+    min-width: 0;
+  }
+  .stat-card.full { grid-column: 1 / -1; }
+  .stat-title {
+    font-family: "Do Hyeon", "Pretendard", sans-serif;
+    font-size: 17px;
+    margin: 0 0 4px;
+  }
+  .stat-sub {
+    font-size: 12px;
+    color: var(--ink-sub);
+    margin: 0 0 10px;
+  }
+  .pair-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 8px;
+  }
+  .pair-item {
+    background: var(--surface-2);
+    border-radius: 10px;
+    padding: 8px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .pair-balls { display: flex; align-items: center; gap: 4px; }
+  .pair-cnt {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+
+  .num-inspect-grid {
+    display: grid;
+    grid-template-columns: repeat(9, 1fr);
+    gap: 5px;
+    margin-bottom: 12px;
+  }
+  @media (min-width: 640px) {
+    .num-inspect-grid { grid-template-columns: repeat(15, 1fr); }
+  }
+  .inspect-btn {
+    border: 1px solid var(--line);
+    background: var(--surface-2);
+    color: var(--ink);
+    border-radius: 8px;
+    padding: 7px 0;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .inspect-btn.active {
+    background: var(--ink);
+    color: var(--surface);
+    border-color: var(--ink);
+  }
+  .inspect-detail {
+    background: var(--surface-2);
+    border-radius: 12px;
+    padding: 12px;
+  }
+  .inspect-kpis {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin: 10px 0;
+  }
+  .kpi-box {
+    background: var(--surface);
+    border-radius: 9px;
+    padding: 8px;
+    text-align: center;
+  }
+  .kpi-val {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 16px;
+    font-weight: 700;
+  }
+  .kpi-lbl {
+    font-size: 11px;
+    color: var(--ink-sub);
+  }
+
+  .bar-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+    font-size: 12px;
+  }
+  .bar-track {
+    flex: 1;
+    height: 10px;
+    background: var(--surface-2);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .bar-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 999px;
+  }
+  .bar-val {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 11px;
+    width: 46px;
+    text-align: right;
+  }
+
+  /* Saved Panel */
+  .empty-box {
+    background: var(--surface);
+    border: 1px dashed var(--line);
+    border-radius: 14px;
+    padding: 28px 16px;
+    text-align: center;
+    color: var(--ink-sub);
+    font-size: 13px;
+  }
+  .saved-item {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .top-win-card {
+    background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+    border: 1.5px solid #f59e0b;
+    border-radius: 15px;
+    padding: 12px 13px;
+    margin-bottom: 12px;
+    box-shadow: 0 4px 14px rgba(245, 158, 11, 0.16);
+  }
+  @media (prefers-color-scheme: dark) {
+    .top-win-card {
+      background: linear-gradient(135deg, #2b2110 0%, #3a2910 100%);
+      border-color: #d97706;
+    }
+  }
+  .top-win-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 9px;
+  }
+  .top-win-title {
+    font-size: 13.5px;
+    font-weight: 800;
+    color: #92400e;
+  }
+  @media (prefers-color-scheme: dark) {
+    .top-win-title { color: #fcd34d; }
+  }
+  .top-win-meta {
+    font-size: 11px;
+    font-weight: 600;
+    color: #b45309;
+  }
+  @media (prefers-color-scheme: dark) {
+    .top-win-meta { color: #fbbf24; }
+  }
+  .top-win-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+  }
+  .top-win-box {
+    background: rgba(255, 255, 255, 0.9);
+    border: 1px solid #fde68a;
+    border-radius: 10px;
+    padding: 7px 2px;
+    text-align: center;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  @media (prefers-color-scheme: dark) {
+    .top-win-box {
+      background: rgba(24, 24, 27, 0.78);
+      border-color: #78350f;
+    }
+  }
+  .top-win-box.has-win {
+    background: #fff7ed;
+    border: 1.5px solid #ea580c;
+  }
+  .top-win-rank {
+    font-size: 11px;
+    font-weight: 800;
+    color: #78350f;
+  }
+  @media (prefers-color-scheme: dark) {
+    .top-win-rank { color: #fde68a; }
+  }
+  .top-win-box.has-win .top-win-rank { color: #c2410c; }
+  .top-win-cnt {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 17px;
+    font-weight: 800;
+    color: var(--ink);
+    margin-top: 2px;
+  }
+  .top-win-box.has-win .top-win-cnt { color: #ea580c; }
+
+  .web-win-card {
+    background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+    border: 1.5px solid #38bdf8;
+    border-radius: 15px;
+    padding: 12px 13px;
+    margin-bottom: 12px;
+    box-shadow: 0 3px 12px rgba(14, 165, 233, 0.12);
+  }
+  .web-win-title { font-size: 13.5px; font-weight: 800; color: #0369a1; }
+  .web-win-meta { font-size: 11px; font-weight: 600; color: #0284c7; margin-bottom: 8px; display: block; }
+  .web-win-sel {
+    font-family: inherit; font-size: 11.5px; font-weight: 700;
+    padding: 4px 8px; border-radius: 8px; border: 1px solid #7dd3fc;
+    background: rgba(255,255,255,0.92); color: #0c4a6e;
+  }
+  .web-win-box {
+    background: rgba(255,255,255,0.9);
+    border: 1px solid #bae6fd;
+    border-radius: 10px;
+    padding: 7px 2px;
+    text-align: center;
+  }
+  .web-win-rank { font-size: 11px; font-weight: 800; color: #0369a1; }
+  .web-win-cnt { font-family: "JetBrains Mono", monospace; font-size: 17px; font-weight: 800; color: var(--ink); margin-top: 2px; }
+  .web-win-box.has-win { background: #eff6ff; border: 1.5px solid #2563eb; }
+  .web-win-box.has-win .web-win-rank, .web-win-box.has-win .web-win-cnt { color: #1d4ed8; }
+  @media (prefers-color-scheme: dark) {
+    .web-win-card { background: linear-gradient(135deg, #0c2438 0%, #0f304a 100%); border-color: #0284c7; }
+    .web-win-title { color: #7dd3fc; }
+    .web-win-meta { color: #38bdf8; }
+    .web-win-sel { background: rgba(15, 23, 42, 0.88); color: #e0f2fe; border-color: #0369a1; }
+    .web-win-box { background: rgba(24, 24, 27, 0.78); border-color: #075985; }
+    .web-win-rank { color: #bae6fd; }
+    .web-win-box.has-win { background: rgba(30, 64, 175, 0.30); border-color: #3b82f6; }
+    .web-win-box.has-win .web-win-rank, .web-win-box.has-win .web-win-cnt { color: #bfdbfe; }
+  }
+
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(20px + env(safe-area-inset-bottom));
+    transform: translateX(-50%) translateY(20px);
+    background: #111827;
+    color: #fff;
+    padding: 9px 16px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s, transform 0.2s;
+    z-index: 99;
+    white-space: nowrap;
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  /* SMS phone input */
+  .phone-card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 12px 14px;
+    box-shadow: var(--shadow);
+    margin-bottom: 12px;
+  }
+  .phone-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .phone-title { font-size: 13px; font-weight: 800; }
+  .phone-status {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--ink-sub);
+    background: var(--surface-2);
+    border-radius: 999px;
+    padding: 3px 9px;
+  }
+  .phone-status.on { color: var(--teal); background: var(--teal-soft); }
+  .phone-input-row {
+    display: flex;
+    gap: 7px;
+    margin-top: 9px;
+  }
+  .phone-input-row input {
+    flex: 1;
+    min-width: 0;
+    border: 1px solid var(--line);
+    background: var(--surface-2);
+    color: var(--ink);
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 14px;
+    letter-spacing: 0.5px;
+  }
+  .phone-input-row input:focus {
+    outline: 2px solid var(--teal);
+    outline-offset: -1px;
+  }
+  .phone-save {
+    border: none;
+    background: var(--teal);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 800;
+    padding: 0 16px;
+    border-radius: 10px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .phone-save:active { transform: scale(0.97); }
+  .phone-hint {
+    font-size: 11px;
+    color: var(--ink-sub);
+    line-height: 1.45;
+    margin-top: 7px;
+  }
+  .btn-sms {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+    background: var(--teal-soft);
+    border-color: var(--teal);
+    color: var(--teal);
+    font-weight: 800;
+  }
+  .info-link {
+    color: var(--teal);
+    font-weight: 700;
+  }
+
+  /* Membership & referral */
+  .member-btn {
+    background: linear-gradient(135deg, #f59e0b, #d97706);
+    color: #fff;
+    border: none;
+    font-weight: 800;
+  }
+  .member-btn:active { transform: scale(0.97); }
+  .member-plan {
+    background: var(--gold-soft);
+    border: 1px solid #fcd34d;
+    border-radius: 12px;
+    padding: 12px 13px;
+  }
+  .member-plan-top {
+    display: flex;
+    align-items: baseline;
+    gap: 7px;
+    flex-wrap: wrap;
+  }
+  .member-price {
+    font-family: "Do Hyeon", "Pretendard", sans-serif;
+    font-size: 24px;
+    color: #b45309;
+  }
+  .member-plan ul {
+    margin: 8px 0 0;
+    padding-left: 18px;
+    font-size: 12px;
+    line-height: 1.7;
+    color: var(--ink);
+  }
+  .member-benefit {
+    margin-top: 10px;
+    border: 1px dashed var(--line);
+    border-radius: 12px;
+    padding: 11px 13px;
+    font-size: 12px;
+    line-height: 1.6;
+  }
+  .member-benefit b { color: var(--accent); }
+  .member-status {
+    margin-top: 10px;
+    background: var(--surface-2);
+    border-radius: 12px;
+    padding: 10px 13px;
+    font-size: 12px;
+    line-height: 1.75;
+  }
+  .member-actions {
+    display: grid;
+    gap: 7px;
+    margin-top: 12px;
+  }
+  .member-actions .btn-primary { font-size: 15px; }
+  .member-actions .btn-sec { font-size: 13px; }
+  .modal-card {
+    background: var(--surface);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    max-width: 480px;
+    width: 100%;
+    max-height: 86vh;
+    overflow: auto;
+    padding: 14px 15px;
+    box-shadow: var(--shadow);
+  }
+  .modal-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .invite-phone {
+    margin-top: 10px;
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 10px 12px;
+  }
+  .invite-phone label {
+    display: block;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .invite-phone label span { font-weight: 400; color: var(--ink-sub); }
+  .invite-phone input {
+    width: 100%;
+    margin-top: 6px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--ink);
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-family: inherit;
+    font-size: 15px;
+    letter-spacing: 0.5px;
+  }
+  .invite-phone input:focus {
+    outline: 2px solid var(--teal);
+    outline-offset: -1px;
+  }
+  .invite-phone-hint {
+    margin-top: 5px;
+    font-size: 11px;
+    color: var(--ink-sub);
+    line-height: 1.5;
+  }
+  .invite-textarea {
+    width: 100%;
+    min-height: 158px;
+    margin-top: 9px;
+    border: 1px solid var(--line);
+    background: var(--surface-2);
+    color: var(--ink);
+    border-radius: 10px;
+    padding: 11px 12px;
+    font-family: inherit;
+    font-size: 12.5px;
+    line-height: 1.55;
+    resize: vertical;
+  }
+  .invite-code {
+    margin-top: 9px;
+    font-size: 12px;
+    color: var(--ink-sub);
+    background: var(--surface-2);
+    border-radius: 10px;
+    padding: 8px 11px;
+    line-height: 1.6;
+  }
+  .invite-code b { color: var(--ink); font-family: "JetBrains Mono", monospace; letter-spacing: 1px; }
+  .ref-progress {
+    margin-top: 10px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    padding: 9px 11px;
+  }
+  .ref-progress-head {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    flex-wrap: wrap;
+  }
+  .ref-progress-head b { color: var(--accent); }
+  .ref-bar {
+    height: 8px;
+    background: var(--surface-2);
+    border-radius: 999px;
+    overflow: hidden;
+    margin-top: 6px;
+  }
+  .ref-bar-fill {
+    height: 100%;
+    width: 0;
+    background: linear-gradient(90deg, #f59e0b, #d97706);
+    border-radius: 999px;
+    transition: width 0.25s;
+  }
+  .ref-scale {
+    font-size: 10.5px;
+    color: var(--ink-sub);
+    margin-top: 5px;
+  }
+  .member-terms {
+    margin-top: 10px;
+    font-size: 12px;
+    line-height: 1.65;
+    border-left: 3px solid var(--accent);
+    padding-left: 10px;
+  }
+  .promo-banner {
+    margin-top: 10px;
+    padding: 9px 11px;
+    background: var(--gold-soft);
+    border: 1px dashed var(--gold);
+    border-radius: 10px;
+    color: var(--ink);
+    font-size: 11.5px;
+    line-height: 1.6;
+  }
+  .promo-banner b { color: var(--accent); }
+  .event-banner {
+    margin-top: 8px;
+    padding: 9px 11px;
+    background: var(--teal-soft);
+    border: 1px dashed var(--teal);
+    border-radius: 10px;
+    color: var(--ink);
+    font-size: 11.5px;
+    line-height: 1.6;
+  }
+  .event-banner b { color: var(--teal); }
+
+  /* 사업자 정보 푸터 */
+  .site-footer {
+    margin-top: 22px;
+    padding: 15px 2px 2px;
+    border-top: 1px solid var(--line);
+    color: var(--ink-sub);
+    font-size: 11px;
+    line-height: 1.65;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+  .footer-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .footer-brand {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .footer-links {
+    display: flex;
+    align-items: center;
+    gap: 4px 8px;
+    flex-wrap: wrap;
+  }
+  .footer-link {
+    border: 0;
+    background: none;
+    margin: 0;
+    padding: 3px 0;
+    color: var(--ink-sub);
+    font: inherit;
+    font-size: 11px;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    cursor: pointer;
+  }
+  .footer-link:hover,
+  .footer-link:focus-visible { color: var(--ink); }
+  .footer-sep { color: var(--line); font-size: 10px; }
+  .footer-biz {
+    margin-top: 8px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1px 12px;
+  }
+  .footer-biz a {
+    color: var(--teal);
+    text-decoration: none;
+  }
+  .footer-notice {
+    margin: 8px 0 0;
+    padding: 7px 9px;
+    background: var(--surface-2);
+    border-radius: 8px;
+    font-size: 10.5px;
+    line-height: 1.55;
+  }
+  .footer-copy {
+    margin: 8px 0 0;
+    font-size: 10px;
+    color: var(--ink-sub);
+  }
+
+  /* 약관 모달 */
+  .legal-card {
+    max-width: 560px;
+    max-height: 88vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding: 14px 15px 12px;
+  }
+  .legal-tabs {
+    display: flex;
+    gap: 6px;
+    margin-top: 10px;
+    flex-wrap: wrap;
+  }
+  .legal-tab {
+    border: 1px solid var(--line);
+    background: var(--surface-2);
+    color: var(--ink-sub);
+    font: inherit;
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 6px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  .legal-tab.active {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--surface);
+  }
+  .legal-body {
+    margin-top: 10px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+  .legal-doc {
+    font-size: 12px;
+    line-height: 1.72;
+    color: var(--ink-sub);
+  }
+  .legal-doc h4 {
+    margin: 14px 0 4px;
+    font-size: 12.5px;
+    color: var(--ink);
+  }
+  .legal-doc h4:first-child { margin-top: 0; }
+  .legal-doc p { margin: 0 0 6px; }
+  .legal-doc ul { margin: 0 0 6px; padding-left: 16px; }
+  .legal-doc li { margin: 0 0 2px; }
+  .legal-doc b { color: var(--ink); }
+  .legal-doc a { color: var(--teal); }
+  .legal-meta {
+    margin-top: 8px;
+    font-size: 10.5px;
+    color: var(--ink-sub);
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <div class="hero-top">
+      <div class="brand">
+        <h1>🎱 <span class="oh-wood">로</span><span class="oh-fire">또</span> <span class="oh-earth">동</span><span class="oh-metal">행</span><span class="oh-water">수</span> <span class="gold-100">100</span></h1>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <button class="sync-btn member-btn" onclick="openMembership()">💎 멤버십 · 친구초대</button>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:nowrap;">
+          <button class="sync-btn" id="syncBtn" onclick="syncLatest()">🔄 최신 회차 확인</button>
+          <span class="badge" id="roundBadge" style="font-size:10.5px;padding:3px 8px;white-space:nowrap;">1~1253회 분석</span>
+        </div>
+      </div>
+    </div>
+    <div class="latest-row" style="flex-wrap:wrap;gap:6px;">
+      <div class="latest-label" id="latestInfo" style="font-size:15px;font-weight:800;">직전 <strong>1253회</strong> (2026.12.05)</div>
+      <div class="balls-inline" id="latestBalls"></div>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab-btn" data-tab="check" onclick="switchTab('check')">🎯 당첨확인</button>
+    <button class="tab-btn" data-tab="stats" onclick="switchTab('stats')">📊 분석</button>
+  </nav>
+
+  <!-- TAB 1: GENERATOR -->
+  <section class="panel active" id="panel-gen">
+    <div class="phone-card" id="phoneCardGen">
+      <div class="phone-card-head">
+        <span class="phone-title">📱 내 휴대폰 번호 저장</span>
+        <span class="phone-status" id="phoneStatusGen">저장 안 됨</span>
+      </div>
+      <div class="phone-input-row">
+        <input type="tel" id="phoneInputGen" inputmode="numeric" autocomplete="tel" maxlength="15" placeholder="010-1234-5678" aria-label="내 휴대폰 번호" />
+        <button type="button" class="phone-save" onclick="savePhone('gen')">저장</button>
+      </div>
+      <div class="phone-hint">번호를 저장해 두면 <b>📱 문자</b> 버튼 한 번에 받는 사람과 로또 번호가 채워진 문자 앱이 바로 열려요. 번호는 이 휴대폰(브라우저)에만 저장되고 서버로 보내지 않아요. 비우고 저장하면 삭제돼요.</div>
+    </div>
+    <div id="topWinBoard"></div>
+    <div id="webAllWinBoard"></div>
+    <div class="ctrl-card">
+      <div class="ctrl-row">
+        <span class="ctrl-label">조합 방식</span>
+        <div class="chip-group" id="modeChips">
+          <button class="chip active" data-mode="balanced" onclick="setMode('balanced')">⚖️ 균형 추천</button>
+          <button class="chip" data-mode="carry" onclick="setMode('carry')">🔁 이월+동행 집중</button>
+          <button class="chip" data-mode="hotpair" onclick="setMode('hotpair')">🔥 다출현+최강궁합</button>
+          <span class="mode-hint-pill">👆 눌러서 1개 선택</span>
+        </div>
+      </div>
+      <div class="ctrl-row">
+        <span class="ctrl-label">뽑을 장수</span>
+        <div class="chip-group" id="sheetChips">
+          <button class="chip" data-sheets="1" onclick="setSheets(1)">1장 (5게임)</button>
+          <button class="chip" data-sheets="2" onclick="setSheets(2)">2장 (10게임)</button>
+          <button class="chip" data-sheets="5" onclick="setSheets(5)">5장 (25게임)</button>
+          <button class="chip" data-sheets="10" onclick="setSheets(10)">10장 (50게임)</button>
+          <button class="chip active" data-sheets="20" onclick="setSheets(20)">20장 (100게임)</button>
+        </div>
+      </div>
+      <div class="strategy-desc" id="modeDesc">
+        직전 회차 이월수(0~2개)와 역대·최근 반복 출현 번호를 우선 뽑고, 그 번호와 역대 가장 잘 같이 나온 <b>동행 숫자(궁합수)</b>를 가중 조합합니다. 홀짝(2:4~4:2)과 합계(100~175) 균형까지 맞춘 추천 모드예요.
+      </div>
+
+      <details class="filter-box" id="filterDetails">
+        <summary>
+          <span>🎯 고정수 / 제외수 직접 고르기 <span id="filterSummary" style="color:var(--ink-sub);font-weight:500;">(선택 안 함)</span></span>
+          <span style="font-size:11px;color:var(--ink-sub);">눌러서 펼치기</span>
+        </summary>
+        <div style="font-size:11px;color:var(--ink-sub);margin-top:6px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
+          <span>1번 누르면 <b style="color:var(--teal)">고정수</b>, 2번 누르면 <b style="color:var(--accent)">제외수</b>, 3번 누르면 해제</span>
+          <button class="chip" style="padding:3px 8px;font-size:11px;" onclick="clearFilters()">초기화</button>
+        </div>
+        <div class="num-grid-mini" id="filterGrid"></div>
+      </details>
+
+      <div class="action-bar">
+        <button class="btn-primary" id="genBtn" onclick="generateAndRender()">✨ 20장 (100게임) 새로 뽑기</button>
+        <div class="sub-actions">
+          <button class="btn-sec" id="halfBtn" onclick="narrowHalf()">⚡ 상위 50% 압축</button>
+          <button type="button" class="btn-sec" onclick="switchTab('saved')">📌 내 저장번호 (<span id="savedCnt">0</span>)</button>
+          <a class="btn-sec btn-sms" id="smsSendLink" href="sms:?body=" onclick="return sendSms('export', event)" style="grid-column: 1 / -1;">📱 내 폰 문자로 보내기 (무료)</a>
+          <button type="button" class="btn-sec" onclick="shareTextExport()" style="grid-column: 1 / -1; font-size: 12px;">🔗 공유·복사로 보내기</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="summary-strip">
+      <span id="genMeta">총 20장 · 100게임 생성 완료</span>
+      <span class="legend-dot"><span class="ring-sample"></span> 직전 회차 이월수</span>
+    </div>
+
+    <div class="slip" id="threeEndBox" style="margin-bottom:12px;border-color:var(--accent);">
+      <div class="slip-head" style="background:linear-gradient(135deg,#0f172a,#1e293b);gap:6px;flex-wrap:wrap;">
+        <span>3️⃣ 3끝수(3·13·23·33·43) 3개 조합 · 5게임</span>
+        <div style="display:flex;gap:5px;">
+          <button type="button" class="chip" id="saveThreeEndBtn" onclick="saveThreeEndSet()" style="padding:3px 8px;font-size:11px;background:#fef3c7;color:#92400e;border:none;">📌 3끝수 저장</button>
+          <a class="chip" id="smsThreeLink" href="sms:?body=" onclick="return sendSms('three3', event)" style="padding:3px 8px;font-size:11px;background:#dcfce7;color:#166534;border:none;text-decoration:none;">📱 문자</a>
+          <button type="button" class="chip" style="padding:3px 8px;font-size:11px;background:var(--surface);color:var(--ink);border:1px solid var(--line);" onclick="shareThreeEnd()">🔗 공유</button>
+          <button type="button" class="chip" style="padding:3px 9px;font-size:11px;background:#fff;color:#0f172a;border:none;" onclick="generateThreeEndFive()">🔄 다시 뽑기</button>
+        </div>
+      </div>
+      <div class="slip-rows" id="threeEndRows"></div>
+    </div>
+
+    <div class="slip" id="oneEndBox" style="margin-bottom:12px;border-color:var(--teal);">
+      <div class="slip-head" style="background:linear-gradient(135deg,#064e3b,#0f766e);gap:6px;flex-wrap:wrap;">
+        <span>1️⃣ 1끝수(1·11·21·31·41) 3개 조합 · 5게임</span>
+        <div style="display:flex;gap:5px;flex-wrap:wrap;">
+          <button type="button" class="chip" id="saveOneEndBtn" onclick="saveOneEndSet()" style="padding:3px 8px;font-size:11px;background:#fef3c7;color:#92400e;border:none;">📌 1끝수 저장</button>
+          <a class="chip" id="smsOneLink" href="sms:?body=" onclick="return sendSms('one1', event)" style="padding:3px 8px;font-size:11px;background:#dcfce7;color:#166534;border:none;text-decoration:none;">📱 문자</a>
+          <button type="button" class="chip" style="padding:3px 8px;font-size:11px;background:var(--surface);color:var(--ink);border:1px solid var(--line);" onclick="shareOneEnd()">🔗 공유</button>
+          <button type="button" class="chip" style="padding:3px 9px;font-size:11px;background:#fff;color:#0f172a;border:none;" onclick="generateOneEndFive()">🔄 다시 뽑기</button>
+        </div>
+      </div>
+      <div class="slip-rows" id="oneEndRows"></div>
+    </div>
+
+    <div class="slips-grid" id="slipsGrid"></div>
+    <div style="margin-top:12px;">
+      <button type="button" class="btn-primary" id="saveSetBtn" onclick="saveCurrentSet()">📌 지금 화면 번호 저장하기</button>
+    </div>
+  </section>
+
+  <!-- TAB 1.5: WIN CHECK -->
+  <section class="panel" id="panel-check">
+    <div style="margin-bottom:10px;">
+      <button type="button" class="btn-sec" onclick="switchTab('gen')" style="width:100%;">← 번호 생성 화면으로 돌아가기</button>
+    </div>
+    <div class="ctrl-card">
+      <div class="ctrl-row">
+        <span class="ctrl-label">비교 대상</span>
+        <select class="ctrl-select" id="checkTargetSel" onchange="renderWinCheck()" style="flex:1;"></select>
+      </div>
+      <div class="ctrl-row">
+        <span class="ctrl-label">추첨 회차</span>
+        <select class="ctrl-select" id="checkRoundSel" onchange="renderWinCheck()" style="flex:1;"></select>
+        <button type="button" class="chip" onclick="syncLatestAndCheck()">🔄 최신 회차 받기</button>
+      </div>
+      <div class="latest-row" style="margin-top:6px;">
+        <div class="latest-label" id="checkRoundLabel">당첨번호</div>
+        <div class="balls-inline" id="checkRoundBalls"></div>
+      </div>
+    </div>
+
+    <div class="ctrl-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+        <div>
+          <h3 class="stat-title" style="margin:0;">🏆 채점 결과</h3>
+          <div style="font-size:12px;color:var(--ink-sub);" id="checkPrizeSummary">저장된 번호 기준으로 채점</div>
+        </div>
+        <button type="button" class="chip active" id="winOnlyBtn" onclick="toggleWinOnly()">당첨 줄만 보기: ON</button>
+      </div>
+      <div class="check-summary-grid" id="checkRankGrid"></div>
+    </div>
+
+    <div id="checkGamesList"></div>
+  </section>
+
+  <!-- TAB 2: STATS -->
+  <section class="panel" id="panel-stats">
+    <div style="margin-bottom:10px;">
+      <button type="button" class="btn-sec" onclick="switchTab('gen')" style="width:100%;">← 번호 생성 화면으로 돌아가기</button>
+    </div>
+    <div class="stats-grid">
+      <div class="stat-card full">
+        <h3 class="stat-title">🔍 번호별 반복·동행수 조회</h3>
+        <p class="stat-sub">번호를 누르면 역대 출현 횟수, 이월 반복 횟수, 그리고 그 번호와 가장 같이 잘 나온 동행 숫자 TOP 6을 보여줘요.</p>
+        <div class="num-inspect-grid" id="inspectGrid"></div>
+        <div class="inspect-detail" id="inspectDetail"></div>
+      </div>
+
+      <div class="stat-card">
+        <h3 class="stat-title">🔁 직전 회차 이월 후보 &amp; 역대 이월 TOP</h3>
+        <p class="stat-sub" id="carrySub">역대 전체 추첨의 약 61.5%에서 직전 회차 번호가 다음 주에 또 나왔어요.</p>
+        <div id="carryBars"></div>
+      </div>
+
+      <div class="stat-card">
+        <h3 class="stat-title">🤝 역대 최고 동행 숫자 쌍 TOP 12</h3>
+        <p class="stat-sub">1회부터 지난주까지 같은 회차에 가장 많이 함께 당첨된 숫자 쌍이에요.</p>
+        <div class="pair-list" id="topPairs"></div>
+      </div>
+
+      <div class="stat-card full">
+        <h3 class="stat-title">🔥 역대 최다 출현 반복숫자 TOP 12</h3>
+        <p class="stat-sub">전체 회차 누적 당첨 횟수가 가장 높은 번호 순위예요.</p>
+        <div id="topFreqBars"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: SAVED -->
+  <section class="panel" id="panel-saved">
+    <div style="margin-bottom:10px;">
+      <button type="button" class="btn-sec" onclick="switchTab('gen')" style="width:100%;">← 번호 생성 화면으로 돌아가기</button>
+    </div>
+    <div class="phone-card" id="phoneCardSaved">
+      <div class="phone-card-head">
+        <span class="phone-title">📱 내 휴대폰 번호 저장</span>
+        <span class="phone-status" id="phoneStatusSaved">저장 안 됨</span>
+      </div>
+      <div class="phone-input-row">
+        <input type="tel" id="phoneInputSaved" inputmode="numeric" autocomplete="tel" maxlength="15" placeholder="010-1234-5678" aria-label="내 휴대폰 번호" />
+        <button type="button" class="phone-save" onclick="savePhone('saved')">저장</button>
+      </div>
+      <div class="phone-hint">여기서 저장한 번호는 첫 화면과 똑같이 쓰여요.</div>
+    </div>
+    <div class="stat-card" style="margin-bottom:12px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+        <div>
+          <h3 class="stat-title">⭐ 찜한 개별 게임</h3>
+          <p class="stat-sub" style="margin-bottom:0;">용지에서 별표(☆)를 누른 번호들이 저장됩니다.</p>
+        </div>
+        <button class="chip" onclick="clearSavedGames()">비우기</button>
+      </div>
+    </div>
+    <div id="savedGamesList"></div>
+
+    <div class="stat-card" style="margin:14px 0 12px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+        <div>
+          <h3 class="stat-title">📦 보관한 20장 세트</h3>
+          <p class="stat-sub" style="margin-bottom:0;">‘세트 보관’으로 저장한 100게임 묶음이에요.</p>
+        </div>
+        <button class="chip" onclick="clearSavedSets()">비우기</button>
+      </div>
+    </div>
+    <div id="savedSetsList"></div>
+    <div style="margin:14px 0 4px;">
+      <button type="button" class="btn-sec" onclick="switchTab('gen')" style="width:100%;">← 번호 생성 화면으로 돌아가기</button>
+    </div>
+  </section>
+
+  <footer class="site-footer">
+    <div class="footer-top">
+      <div class="footer-brand">🎱 로또 동행수 100</div>
+      <div class="footer-links">
+        <button type="button" class="footer-link" onclick="openLegal('terms')">이용약관</button>
+        <span class="footer-sep" aria-hidden="true">|</span>
+        <button type="button" class="footer-link" onclick="openLegal('privacy')">개인정보처리방침</button>
+        <span class="footer-sep" aria-hidden="true">|</span>
+        <button type="button" class="footer-link" onclick="openLegal('refund')">환불(청약철회) 안내</button>
+      </div>
+    </div>
+    <div class="footer-biz">
+      <span>상호명: (상호명 입력 예정 · 강릉을 담다 / 로또 동행수 100)</span>
+      <span>대표자: 김경호</span>
+      <span>사업자등록번호: 사업자등록 후 기재 예정</span>
+      <span>통신판매업 신고번호: 신고 후 기재 예정</span>
+      <span>사업장 소재지·고객센터: 준비 중(기재 예정)</span>
+      <span>문의: <a href="mailto:mares112@naver.com">mares112@naver.com</a></span>
+    </div>
+    <p class="footer-notice">본 서비스는 과거 당첨번호 통계 분석 및 번호 조합 참고 도구이며, 당첨을 보장하지 않습니다.</p>
+    <p class="footer-copy">© 2026 로또 동행수 100 · 만 19세 이상 이용 가능</p>
+  </footer>
+</div>
+
+<div class="toast" id="toast"></div>
+<div id="legalModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.55);z-index:110;padding:16px;align-items:center;justify-content:center;" onclick="if(event.target===this)closeLegal()">
+  <div class="modal-card legal-card" role="dialog" aria-modal="true" aria-labelledby="legalModalTitle">
+    <div class="modal-head">
+      <strong id="legalModalTitle" style="font-size:15px;">이용약관</strong>
+      <button type="button" class="chip" style="padding:4px 10px;" onclick="closeLegal()">닫기</button>
+    </div>
+    <div class="legal-tabs" role="tablist" aria-label="약관 선택">
+      <button type="button" class="legal-tab active" role="tab" aria-selected="true" aria-controls="legalPanelTerms" data-legal="terms" onclick="switchLegal('terms')">이용약관</button>
+      <button type="button" class="legal-tab" role="tab" aria-selected="false" aria-controls="legalPanelPrivacy" data-legal="privacy" onclick="switchLegal('privacy')">개인정보처리방침</button>
+      <button type="button" class="legal-tab" role="tab" aria-selected="false" aria-controls="legalPanelRefund" data-legal="refund" onclick="switchLegal('refund')">환불(청약철회) 안내</button>
+    </div>
+    <div class="legal-body" id="legalBody">
+      <section class="legal-doc" id="legalPanelTerms" role="tabpanel" aria-labelledby="legalModalTitle" data-legal="terms">
+        <h4>제1조 (목적)</h4>
+        <p>이 약관은 로또 동행수 100(이하 “서비스”)을 운영하는 김경호(이하 “운영자”)가 제공하는 로또 번호 통계 분석 및 번호 조합 서비스의 이용 조건과 절차, 운영자와 이용자의 권리·의무를 정하는 것을 목적으로 합니다.</p>
+
+        <h4>제2조 (서비스의 성질과 한계)</h4>
+        <ul>
+          <li>서비스는 1회차부터 최신 회차까지의 과거 로또 6/45 당첨번호를 통계적으로 분석하고, 그 결과를 참고해 번호 조합을 제시하는 <b>참고 도구</b>입니다.</li>
+          <li>서비스는 <b>당첨을 보장하지 않습니다.</b> 로또는 회차마다 독립적인 확률 게임이며, 과거 통계는 미래의 당첨을 예측하지 못합니다.</li>
+          <li>서비스는 복권의 구매·판매·대리구매를 하지 않으며, 동행복권 및 관련 기관과 제휴하거나 이를 대리하지 않습니다.</li>
+          <li>복권 구매는 만 19세 이상만 가능하며, 서비스는 만 19세 미만 이용자에게 유료 서비스를 제공하지 않습니다.</li>
+        </ul>
+
+        <h4>제3조 (회원가입 및 계정)</h4>
+        <p>이용자는 카카오 로그인으로 서비스를 시작하며, 로그인 과정에서 제공되는 식별정보와 닉네임을 회원 식별에 사용합니다. 이용자는 자신의 계정을 제3자에게 양도하거나 대여할 수 없습니다.</p>
+
+        <h4>제4조 (무료 이용과 유료 멤버십)</h4>
+        <ul>
+          <li>서비스의 기본 기능은 무료로 이용할 수 있습니다.</li>
+          <li>유료 멤버십은 <b>월 4,900원</b>이며, 결제(입금 확인)일부터 1개월 단위로 적용됩니다. 다음 달 이용을 원하는 경우 다시 결제합니다.</li>
+          <li><b>오픈 기념 프로모션 기간은 2027년 2월 28일까지</b>이며, 이 기간에는 친구 소개 혜택 중심으로 운영하고 2027년 3월부터 월 4,900원 유료 멤버십으로 정식 전환할 예정입니다. 전환 시점과 조건은 사전에 서비스 화면에 공지합니다.</li>
+          <li>첫 달에는 <b>친구 소개 1명당 1주(7일), 최대 4주(4명)</b>까지 무제한 이용 혜택을 드립니다. 소개한 친구가 실제로 가입한 것이 확인된 경우에만 적용됩니다.</li>
+          <li><b>특별 오픈 이벤트</b>: 2027년 2월 28일까지 실제 가입 친구를 10명 이상 소개한 회원 중 최다 추천 상위 10명에게 1년 무제한 무료 이용권을 증정합니다. 추천 수가 같으면 먼저 달성한 회원을 우선하며, 수상자는 서비스 화면과 개별 연락으로 발표합니다.</li>
+          <li>현재 결제는 계좌 입금 후 입금자명과 입금 확인 사진을 제출하는 방식으로 확인하며, 결제 수단과 방법은 서비스 화면에 표시된 내용을 따릅니다.</li>
+          <li>유료 기간 중에도 분석 결과는 참고 자료이며, 이용자가 구매한 복권의 당첨 여부에 대해 운영자는 책임지지 않습니다.</li>
+        </ul>
+
+        <h4>제5조 (금지행위)</h4>
+        <ul>
+          <li>타인의 카카오 계정·휴대폰 번호 등 개인정보를 도용하는 행위</li>
+          <li>서비스의 분석 결과나 생성된 번호를 자동으로 수집·복제해 재판매하거나 상업적으로 재배포하는 행위</li>
+          <li>복권 구매 대행·판매, 불법 도박, 그 밖에 관련 법령을 위반하는 행위</li>
+          <li>서비스의 운영을 방해하거나 서버·네트워크에 과도한 부하를 주는 행위</li>
+          <li>분석 결과를 “당첨 보장”으로 표시하거나 허위로 홍보하는 행위</li>
+        </ul>
+
+        <h4>제6조 (서비스의 변경·중단)</h4>
+        <p>운영자는 서비스의 내용을 변경하거나 일부 또는 전부를 중단할 수 있으며, 중단 시 사전에 서비스 화면 또는 등록된 연락처로 안내합니다. 유료 이용 중 서비스가 중단되는 경우 남은 기간에 해당하는 금액은 환불 안내에 따라 처리합니다.</p>
+
+        <h4>제7조 (책임의 제한)</h4>
+        <p>운영자는 천재지변, 통신 장애, 제3자 서비스(카카오 로그인, 호스팅 등)의 장애 등 운영자의 통제를 벗어난 사유로 발생한 손해에 대해 책임지지 않습니다. 다만 운영자의 고의 또는 중대한 과실이 있는 경우는 제외합니다.</p>
+
+        <h4>제8조 (약관의 변경 및 준거법)</h4>
+        <p>운영자는 약관을 변경할 때 시행일 7일 전(이용자에게 불리한 변경은 30일 전) 서비스 화면에 공지합니다. 이 약관은 대한민국 법령에 따라 해석되며, 분쟁은 운영자의 사업장 소재지를 관할하는 법원에 제기할 수 있습니다.</p>
+        <p>문의: <a href="mailto:mares112@naver.com">mares112@naver.com</a></p>
+      </section>
+
+      <section class="legal-doc" id="legalPanelPrivacy" role="tabpanel" aria-labelledby="legalModalTitle" data-legal="privacy" hidden>
+        <p>김경호(이하 “운영자”)는 로또 동행수 100(이하 “서비스”)을 운영하면서 이용자의 개인정보를 아래와 같이 처리하며, 개인정보 보호법 등 관계 법령을 준수합니다.</p>
+
+        <h4>1. 수집하는 개인정보 항목</h4>
+        <ul>
+          <li>카카오 로그인 시: 카카오 회원 식별정보(회원번호), 닉네임, 프로필 사진(제공에 동의한 경우)</li>
+          <li>이용자가 직접 입력한 정보: 휴대폰 번호</li>
+          <li>유료 전환 시: 입금자명, 입금 확인 사진(입금 내역 캡처)</li>
+          <li>서비스 이용 과정에서 자동으로 생성되는 정보: 접속 기록, 브라우저에 저장되는 설정값(저장한 번호·멤버십 상태 등)</li>
+        </ul>
+
+        <h4>2. 개인정보의 이용 목적</h4>
+        <ul>
+          <li>회원 식별 및 로그인 유지</li>
+          <li>무료·유료 이용 기간의 관리와 혜택(친구 소개 1주 등) 적용</li>
+          <li>휴대폰 번호를 문자 앱에 채워 넣는 등 문자 발송 편의 제공</li>
+          <li>입금 확인·환불 처리 및 문의 응대</li>
+        </ul>
+
+        <h4>3. 보유 및 이용 기간, 파기</h4>
+        <p>개인정보는 수집한 목적을 달성하면 지체 없이 파기합니다. 회원 탈퇴 시 회원 식별정보·닉네임·휴대폰 번호는 즉시 파기하며, 다만 관계 법령에 따라 아래 기록은 정해진 기간 동안 보관합니다.</p>
+        <ul>
+          <li>계약 또는 청약철회 등에 관한 기록: 5년 (전자상거래 등에서의 소비자보호에 관한 법률)</li>
+          <li>대금 결제 및 재화·서비스 공급에 관한 기록: 5년 (같은 법)</li>
+          <li>소비자의 불만 또는 분쟁 처리에 관한 기록: 3년 (같은 법)</li>
+          <li>표시·광고에 관한 기록: 6개월 (같은 법)</li>
+        </ul>
+        <p>종이 문서는 분쇄하거나 소각하고, 전자적 파일은 복구할 수 없는 방법으로 삭제합니다.</p>
+        <p>휴대폰 번호와 저장한 번호는 기본적으로 이용자의 브라우저(휴대폰)에만 저장되며, 문자 앱을 여는 데만 쓰입니다.</p>
+
+        <h4>4. 개인정보의 제3자 제공 및 처리 위탁</h4>
+        <p>운영자는 이용자의 개인정보를 제3자에게 판매하거나 제공하지 않습니다. 다만 카카오 로그인 과정에서는 카카오 주식회사가 로그인 인정을 처리하며, 서비스 운영을 위해 호스팅·데이터베이스 등 외부 서비스를 이용하는 경우 위탁 내용과 수탁자를 이 방침에 공개합니다.</p>
+
+        <h4>5. 이용자의 권리</h4>
+        <p>이용자는 언제든지 자신의 개인정보를 조회·정정하거나 삭제·처리정지를 요청할 수 있습니다. 요청은 아래 문의처로 보내 주시면 지체 없이 처리합니다(다만 법령상 보관 의무가 있는 기록은 제외).</p>
+
+        <h4>6. 만 19세 미만 이용자</h4>
+        <p>서비스는 만 19세 이상만 이용할 수 있으며, 운영자는 만 19세 미만 이용자의 개인정보를 수집하지 않습니다.</p>
+
+        <h4>7. 개인정보 보호책임자 및 문의처</h4>
+        <p>개인정보 보호책임자: 김경호<br>문의: <a href="mailto:mares112@naver.com">mares112@naver.com</a></p>
+
+        <h4>8. 방침의 변경</h4>
+        <p>이 방침이 변경되면 시행일 7일 전 서비스 화면에 공지합니다.</p>
+      </section>
+
+      <section class="legal-doc" id="legalPanelRefund" role="tabpanel" aria-labelledby="legalModalTitle" data-legal="refund" hidden>
+        <p>전자상거래 등에서의 소비자보호에 관한 법률에 따라 아래와 같이 청약철회 및 환불을 안내합니다.</p>
+        <p>오픈 기념 프로모션 기간(2027년 2월 28일까지)에는 무료로 운영하며, 2027년 3월부터 월 4,900원 유료 멤버십으로 전환할 예정입니다. 유료 결제가 시작된 뒤에는 아래 기준을 적용합니다.</p>
+
+        <h4>1. 청약철회 기간</h4>
+        <p>유료 멤버십을 결제한 날부터 <b>7일 이내</b>에는 유료 혜택을 이용하지 않은 경우 전액 환불받을 수 있습니다. 결제일과 서비스 이용 개시일이 다르면 그 사실을 결제 전에 알려 드립니다.</p>
+
+        <h4>2. 이용을 시작한 뒤의 환불</h4>
+        <ul>
+          <li>유료 혜택을 이용하기 시작한 뒤에는 청약철회가 제한될 수 있습니다. 이 경우 이미 이용한 기간을 일할 계산(월 이용료 ÷ 해당 월 일수 × 이용일수)해 공제한 잔액을 환불합니다.</li>
+          <li>결제일부터 7일이 지난 뒤에도 남은 이용 기간이 있으면, 남은 기간을 일할 계산한 금액을 환불합니다.</li>
+          <li>친구 소개로 받은 무료 기간(최대 4주)은 결제 금액에 포함되지 않으므로 환불 대상 금액에 포함되지 않습니다.</li>
+        </ul>
+
+        <h4>3. 환불 절차와 기간</h4>
+        <ul>
+          <li>문의 이메일(<a href="mailto:mares112@naver.com">mares112@naver.com</a>)로 결제일·입금자명·환불받을 계좌를 보내 주세요.</li>
+          <li>확인 후 3영업일 이내에 환불을 진행하며, 입금한 계좌로 돌려드립니다. 카드 결제의 경우 카드사 취소 처리 후 3~5영업일이 더 걸릴 수 있습니다.</li>
+          <li>서비스에 중대한 하자가 있거나 표시·광고와 다르게 제공된 경우에는 이용 기간과 관계없이 환불받을 수 있습니다.</li>
+        </ul>
+
+        <h4>4. 환불이 제한되는 경우</h4>
+        <p>이용자가 제공받은 유료 혜택을 이미 모두 사용했거나 법령에서 정한 청약철회 제한 사유에 해당하는 경우에는 환불이 제한될 수 있습니다. 이 경우에도 제한 사유와 근거를 함께 안내합니다.</p>
+
+        <h4>5. 문의</h4>
+        <p>환불·청약철회 문의: <a href="mailto:mares112@naver.com">mares112@naver.com</a></p>
+        <p>사업자등록과 통신판매업 신고를 마친 뒤 사업자 정보와 연락처를 이 화면과 하단 푸터에 함께 표시합니다.</p>
+      </section>
+    </div>
+    <div class="legal-meta">시행일: 2026년 12월 7일 · 문의: mares112@naver.com</div>
+  </div>
+</div>
+<div id="infoModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.55);z-index:101;padding:16px;align-items:center;justify-content:center;">
+  <div style="background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:16px;max-width:460px;width:100%;padding:16px 16px 14px;box-shadow:var(--shadow);">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+      <strong style="font-size:14px;" id="infoModalTitle">안내</strong>
+      <button type="button" class="chip" style="padding:4px 10px;" onclick="closeInfo()">닫기</button>
+    </div>
+    <div id="infoModalBody" style="font-size:13px;line-height:1.6;color:var(--ink-sub);margin-top:10px;"></div>
+  </div>
+</div>
+<div id="memberModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.55);z-index:102;padding:16px;align-items:center;justify-content:center;">
+  <div class="modal-card">
+    <div class="modal-head">
+      <strong style="font-size:15px;">💎 로또 동행수 100 멤버십</strong>
+      <button type="button" class="chip" style="padding:4px 10px;" onclick="closeMembership()">닫기</button>
+    </div>
+    <div id="memberModalBody" style="margin-top:10px;"></div>
+    <div style="font-size:11px;color:var(--ink-sub);margin-top:9px;line-height:1.5;">* 결제 기능은 아직 연결 전입니다. 지금은 안내·친구소개용 화면이고, 아래 무료 체험·초대 기록은 이 휴대폰(브라우저)에만 저장됩니다.</div>
+  </div>
+</div>
+<div id="inviteModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.55);z-index:103;padding:16px;align-items:center;justify-content:center;">
+  <div class="modal-card">
+    <div class="modal-head">
+      <strong style="font-size:15px;">🎁 친구에게 소개하기</strong>
+      <button type="button" class="chip" style="padding:4px 10px;" onclick="closeInvite()">닫기</button>
+    </div>
+    <div id="inviteStatusLine" style="font-size:12px;color:var(--teal);font-weight:700;margin-top:8px;"></div>
+    <div class="promo-banner">🎉 <b>오픈 기념 프로모션 (~2027.02.28까지)</b>: 친구 1명 소개 가입당 1주(7일) 무제한 무료 → 4명 소개 시 한 달 무료! (2027년 3월부터 월 4,900원 정식 전환 예정)</div>
+    <div class="event-banner">🏆 <b>특별 오픈 이벤트 (~2027.02.28)</b>: 실제 가입 친구 10명 이상 소개한 분 중 최다 추천 상위 10명에게 <b>1년 무제한 무료 이용권</b> 증정!</div>
+    <div class="member-terms">
+      <div>친구 <b>1명 소개 가입당 1주(7일) 무제한 무료</b> → 총 <b>4명 소개 가입 시 첫 달(4주) 전부 무료!</b></div>
+    </div>
+    <div id="inviteProgress"></div>
+    <div style="font-size:12px;color:var(--ink-sub);margin-top:8px;">아래 문구를 그대로 보내거나, 고쳐서 보내도 돼요.</div>
+    <textarea id="inviteText" class="invite-textarea" aria-label="친구에게 보낼 초대 문구"></textarea>
+    <div class="invite-phone">
+      <label for="inviteFriendPhone">📱 받는 친구 휴대폰 번호 <span>(선택)</span></label>
+      <input type="tel" id="inviteFriendPhone" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="010-1234-5678" aria-label="초대할 친구 휴대폰 번호(선택)" oninput="updateInviteSmsHref()">
+      <div class="invite-phone-hint" id="invitePhoneHint">번호를 넣으면 그 친구에게 바로 문자를 보낼 수 있어요. 비워 두면 문자 앱에서 받는 사람을 직접 고를 수 있어요.</div>
+    </div>
+    <div class="member-actions">
+      <a class="btn-primary" id="inviteSmsLink" href="sms:?body=" onclick="return sendInviteSms(event)" style="text-decoration:none;text-align:center;display:block;">📱 문자로 초대장 보내기</a>
+      <button type="button" class="btn-sec" onclick="shareInvite()">📤 카톡·다른 앱으로 공유</button>
+      <button type="button" class="btn-sec" onclick="copyInvite()">📋 초대 문구 복사</button>
+    </div>
+    <div class="invite-code">내 추천 코드: <b id="inviteCodeLine">------</b><br>초대 링크에 이 코드가 들어가요. 지금은 테스트용이라 <b>내 폰에서 보낸·복사한 횟수</b>만 기록됩니다.</div>
+  </div>
+</div>
+<div id="textModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.55);z-index:100;padding:16px;align-items:center;justify-content:center;">
+  <div style="background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:16px;max-width:520px;width:100%;max-height:82vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:var(--shadow);">
+    <div style="padding:12px 14px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;">
+      <strong style="font-size:14px;">📋 100게임 전체 텍스트 (꾹 눌러 복사)</strong>
+      <button type="button" class="chip" style="padding:4px 10px;" onclick="closeTextModal()">닫기</button>
+    </div>
+    <pre id="textModalBody" style="margin:0;padding:12px 14px;overflow:auto;font-family:'JetBrains Mono',monospace;font-size:12px;line-height:1.55;user-select:text;-webkit-user-select:text;white-space:pre-wrap;"></pre>
+  </div>
+</div>
+
+<script src="draws_data.js"></script>
+<script>
+const LS_SAVED_GAMES = "lotto_saved_games_v1";
+const LS_DOWNLOADED_SETS = "lotto_downloaded_sets_v1";
+const LS_SAVED_SETS = "lotto_saved_sets_v1";
+const LS_SMS_PHONE = "lotto_sms_phone_v1";
+const LS_MEMBER = "lotto_membership_v1";
+const LS_REFERRAL = "lotto_referral_v1";
+const LS_INVITE_FRIEND_PHONE = "lotto_invite_friend_phone_v1";
+
+// GitHub Pages 같은 정적 호스팅용 파일입니다. 백엔드(api/sync, api/extra)가 없으므로
+// 서버 요청 없이 내장 당첨 데이터(1~1253회)만으로 동작합니다.
+const STATIC_MODE = true;
+
+/* ---------- SMS (휴대폰 문자 앱 연결) ---------- */
+function normalizePhone(raw) {
+  return String(raw || "").replace(/[^0-9]/g, "");
+}
+
+function storedPhone() {
+  try { return normalizePhone(localStorage.getItem(LS_SMS_PHONE) || ""); } catch { return ""; }
+}
+
+function formatPhone(digits) {
+  const d = normalizePhone(digits);
+  if (d.length === 11) return `${d.slice(0, 3)}-${d.slice(3, 7)}-${d.slice(7)}`;
+  if (d.length === 10) return `${d.slice(0, 3)}-${d.slice(3, 6)}-${d.slice(6)}`;
+  return d;
+}
+
+function isValidPhone(digits) {
+  return /^01[016789]\d{7,8}$/.test(normalizePhone(digits));
+}
+
+function buildSmsHref(body) {
+  const d = storedPhone();
+  return `sms:${d}?body=${encodeURIComponent(body || "")}`;
+}
+
+function syncPhoneInputs() {
+  const d = storedPhone();
+  ["Gen", "Saved"].forEach(sfx => {
+    const input = document.getElementById("phoneInput" + sfx);
+    const status = document.getElementById("phoneStatus" + sfx);
+    if (input && document.activeElement !== input) input.value = d ? formatPhone(d) : "";
+    if (status) {
+      status.textContent = d ? `저장됨 ${formatPhone(d)}` : "저장 안 됨";
+      status.classList.toggle("on", !!d);
+    }
+  });
+}
+
+function savePhone(which) {
+  const input = document.getElementById("phoneInput" + (which === "saved" ? "Saved" : "Gen"));
+  if (!input) return;
+  const digits = normalizePhone(input.value);
+  if (!digits) {
+    try { localStorage.removeItem(LS_SMS_PHONE); } catch {}
+    syncPhoneInputs();
+    refreshSmsLinks();
+    showToast("휴대폰 번호를 지웠어요. 이제 받는 사람만 고르면 돼요.");
+    return;
+  }
+  if (!isValidPhone(digits)) {
+    showToast("010으로 시작하는 휴대폰 번호를 정확히 입력해 주세요.");
+    input.focus();
+    return;
+  }
+  try { localStorage.setItem(LS_SMS_PHONE, digits); } catch {}
+  syncPhoneInputs();
+  refreshSmsLinks();
+  showToast(`문자 받는 사람을 ${formatPhone(digits)}로 저장했어요.`);
+}
+
+function refreshSmsLinks() {
+  const exportLink = document.getElementById("smsSendLink");
+  if (exportLink) exportLink.href = buildSmsHref(buildTextExport());
+  const threeLink = document.getElementById("smsThreeLink");
+  if (threeLink) threeLink.href = buildSmsHref(buildThreeEndText());
+  const oneLink = document.getElementById("smsOneLink");
+  if (oneLink) oneLink.href = buildSmsHref(buildOneEndText());
+  updateSavedPickBtn();
+}
+
+function sendSms(kind, event, arg) {
+  if (event) event.preventDefault();
+  let body = "";
+  if (kind === "export") body = buildTextExport();
+  else if (kind === "three3") body = buildThreeEndText();
+  else if (kind === "one1") body = buildOneEndText();
+  else if (kind === "selected") body = buildSelectedSavedGamesText();
+  else if (kind === "set") body = buildSavedSetText(Number(arg));
+  if (!body) {
+    showToast("보낼 번호가 없어요. 먼저 번호를 뽑아 주세요.");
+    return false;
+  }
+  window.location.href = buildSmsHref(body);
+  return false;
+}
+
+function openInfo(title, html) {
+  document.getElementById("infoModalTitle").textContent = title;
+  document.getElementById("infoModalBody").innerHTML = html;
+  document.getElementById("infoModal").style.display = "flex";
+}
+
+function closeInfo() {
+  document.getElementById("infoModal").style.display = "none";
+}
+
+/* ---------- 멤버십 · 친구소개 ---------- */
+function makeRefCode() {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let code = "";
+  try {
+    const buf = new Uint32Array(6);
+    crypto.getRandomValues(buf);
+    for (let i = 0; i < 6; i++) code += chars[buf[i] % chars.length];
+  } catch {
+    for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
+  }
+  return code;
+}
+
+function loadReferral() {
+  let ref = null;
+  try { ref = JSON.parse(localStorage.getItem(LS_REFERRAL) || "null"); } catch {}
+  if (!ref || !ref.code) {
+    ref = { code: makeRefCode(), invites: 0, lastAt: "" };
+    try { localStorage.setItem(LS_REFERRAL, JSON.stringify(ref)); } catch {}
+  }
+  if (typeof ref.invites !== "number") ref.invites = 0;
+  return ref;
+}
+
+function saveReferral(ref) {
+  try { localStorage.setItem(LS_REFERRAL, JSON.stringify(ref)); } catch {}
+}
+
+function inviteUrl() {
+  const ref = loadReferral();
+  const base = location.href.split("#")[0].split("?")[0];
+  return `${base}?ref=${ref.code}`;
+}
+
+function membershipState() {
+  let m = null;
+  try { m = JSON.parse(localStorage.getItem(LS_MEMBER) || "null"); } catch {}
+  const ref = loadReferral();
+  const invites = ref.invites || 0;
+  const refWeeks = Math.min(invites, 4);
+  const refDays = refWeeks * 7;
+  const monthFree = invites >= 4;
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  let active = false;
+  let until = "";
+  if (m && m.until) {
+    until = m.until;
+    active = new Date(`${m.until}T23:59:59`) >= today;
+  }
+  return { plan: (m && m.plan) || "", until, active, refWeeks, refDays, monthFree, invites, code: ref.code };
+}
+
+function referralProgressHtml() {
+  const ref = loadReferral();
+  const n = Math.min(ref.invites || 0, 4);
+  const pct = (n / 4) * 100;
+  const label = n >= 4 ? "4/4명 (첫 달 무료 달성!)" : `${n}/4명 (${n}주)`;
+  return `
+    <div class="ref-progress">
+      <div class="ref-progress-head"><span>친구 소개 진행</span><b>${label}</b></div>
+      <div class="ref-bar"><div class="ref-bar-fill" style="width:${pct}%"></div></div>
+      <div class="ref-scale">0/4명 (0주) → 4/4명 (첫 달 무료 달성!)</div>
+    </div>`;
+}
+
+function buildInviteMessage() {
+  const ref = loadReferral();
+  return [
+    "[로또 동행수 100]",
+    `1~${STATS.latest.r}회 역대 당첨 데이터로 동행수·이월수를 분석해 100게임을 뽑아 주는 로또 번호 웹이에요.`,
+    "",
+    "💎 지금은 무료로 시작할 수 있어요.",
+    "🎁 오픈 기념 프로모션(~2027.02.28까지): 친구 1명 소개 가입당 1주(7일) 무제한 무료 → 총 4명 소개 가입 시 한 달(4주) 무료! 2027년 3월부터 월 4,900원 정식 전환 예정",
+    "🏆 특별 오픈 이벤트(~2027.02.28): 실제 가입 친구 10명 이상 소개한 분 중 최다 추천 상위 10명에게 1년 무제한 무료 이용권 증정!",
+    "",
+    `👉 여기서 시작하기: ${inviteUrl()}`,
+    `내 추천 코드: ${ref.code}`
+  ].join("\n");
+}
+
+function openMembership() {
+  const st = membershipState();
+  const statusLine = st.active
+    ? `✅ <b>이용 중</b> · ${st.until}까지 (${st.plan === "monthly" ? "정기 이용권" : "무료 체험"})`
+    : (st.refWeeks > 0
+      ? `🎁 친구소개로 무료 <b>${st.refWeeks}주</b> 확보 · 아래 🎫 무료 체험을 누르면 시작돼요`
+      : `아직 이용 전 · 아래 <b>🎫 무료 체험</b>이나 친구소개로 시작할 수 있어요`);
+  document.getElementById("memberModalBody").innerHTML = `
+    <div class="promo-banner">🎉 <b>오픈 기념 프로모션 (~2027.02.28까지)</b><br>친구 1명 소개 가입당 1주(7일) 무제한 무료 → 4명 소개 시 한 달 무료!<br>2027년 3월부터 <b>월 4,900원</b> 정식 전환 예정</div>
+    <div class="event-banner">🏆 <b>특별 오픈 이벤트 (~2027.02.28)</b>: 실제 가입 친구 10명 이상 소개한 분 중 최다 추천 상위 10명에게 <b>1년 무제한 무료 이용권</b> 증정!</div>
+    <div class="member-plan">
+      <div class="member-plan-top"><span class="member-price">월 4,900원</span><span style="font-size:12px;font-weight:700;color:#92400e;">2027.03부터 정식 이용권</span></div>
+      <ul>
+        <li>1~${STATS.latest.r}회 동행수·이월수 전체 분석</li>
+        <li>100게임 생성 · 상위 50% 압축</li>
+        <li>3끝수(3·13·23·33·43) 5게임 · 당첨확인</li>
+        <li>📱 문자 보내기 무제한</li>
+      </ul>
+    </div>
+    <div class="member-benefit">
+      <div>🎁 <b>첫 달 친구 소개 혜택</b></div>
+      <div style="margin-top:4px;">친구 <b>1명 소개 가입당 1주(7일) 무제한 무료</b> → 총 <b>4명 소개 가입 시 첫 달(4주) 전부 무료!</b></div>
+    </div>
+    ${referralProgressHtml()}
+    <div class="member-status">
+      <div>내 이용 상태: ${statusLine}</div>
+      <div>내 추천 코드: <b style="font-family:'JetBrains Mono',monospace;">${st.code}</b></div>
+      <div>테스트 초대 기록: <b>${st.invites}건</b> · 이번 달 확보: <b>${st.refWeeks}/4주</b> (${st.refDays}일)${st.monthFree ? " · 🎉 첫 달 무료 달성!" : ""}</div>
+    </div>
+    <div class="member-actions">
+      <button type="button" class="btn-primary" onclick="openInvite()">🎁 친구소개 보내기</button>
+      <button type="button" class="btn-sec" onclick="startTrial()">🎫 무료 체험 7일 시작 (테스트)</button>
+    </div>
+  `;
+  document.getElementById("memberModal").style.display = "flex";
+}
+
+function closeMembership() {
+  document.getElementById("memberModal").style.display = "none";
+}
+
+/* ---------- 약관 모달 ---------- */
+const LEGAL_TABS = {
+  terms: "이용약관",
+  privacy: "개인정보처리방침",
+  refund: "환불(청약철회) 안내"
+};
+
+function openLegal(tab) {
+  switchLegal(tab || "terms");
+  const m = document.getElementById("legalModal");
+  if (m) m.style.display = "flex";
+}
+
+function closeLegal() {
+  const m = document.getElementById("legalModal");
+  if (m) m.style.display = "none";
+}
+
+function switchLegal(tab) {
+  const key = LEGAL_TABS[tab] ? tab : "terms";
+  document.querySelectorAll("#legalModal .legal-tab").forEach(b => {
+    const on = b.dataset.legal === key;
+    b.classList.toggle("active", on);
+    b.setAttribute("aria-selected", on ? "true" : "false");
+  });
+  document.querySelectorAll("#legalModal .legal-doc").forEach(p => {
+    p.hidden = p.dataset.legal !== key;
+  });
+  const title = document.getElementById("legalModalTitle");
+  if (title) title.textContent = LEGAL_TABS[key];
+  const body = document.getElementById("legalBody");
+  if (body) body.scrollTop = 0;
+}
+
+document.addEventListener("keydown", e => {
+  if (e.key !== "Escape") return;
+  const m = document.getElementById("legalModal");
+  if (m && m.style.display !== "none") closeLegal();
+});
+
+function startTrial() {
+  const d = new Date();
+  d.setDate(d.getDate() + 7);
+  const until = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  try { localStorage.setItem(LS_MEMBER, JSON.stringify({ plan: "trial", until })); } catch {}
+  openMembership();
+  showToast(`무료 체험 7일을 시작했어요 (${until}까지, 테스트).`);
+}
+
+function openInvite() {
+  closeMembership();
+  document.getElementById("inviteText").value = buildInviteMessage();
+  const phoneInput = document.getElementById("inviteFriendPhone");
+  if (phoneInput) {
+    let last = "";
+    try { last = localStorage.getItem(LS_INVITE_FRIEND_PHONE) || ""; } catch {}
+    phoneInput.value = last ? formatPhone(last) : "";
+  }
+  updateInviteStatus();
+  updateInviteSmsHref();
+  document.getElementById("inviteModal").style.display = "flex";
+}
+
+function closeInvite() {
+  document.getElementById("inviteModal").style.display = "none";
+}
+
+function updateInviteStatus() {
+  const ref = loadReferral();
+  const weeks = Math.min(ref.invites || 0, 4);
+  const line = document.getElementById("inviteStatusLine");
+  if (line) line.innerHTML = `테스트 초대 현황: <b>${ref.invites || 0}건</b> · 확보 무료 이용 <b>${weeks}주</b>${weeks >= 4 ? " · 🎉 첫 달 무료 달성!" : ""}`;
+  const progress = document.getElementById("inviteProgress");
+  if (progress) progress.innerHTML = referralProgressHtml();
+  const code = document.getElementById("inviteCodeLine");
+  if (code) code.textContent = ref.code;
+}
+
+function recordInvite() {
+  const ref = loadReferral();
+  ref.invites = (ref.invites || 0) + 1;
+  const now = new Date();
+  ref.lastAt = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  saveReferral(ref);
+  updateInviteStatus();
+  if (document.getElementById("memberModal").style.display === "flex") openMembership();
+  const weeks = Math.min(ref.invites, 4);
+  showToast(ref.invites >= 4 ? "🎉 친구 4명 달성! 첫 달(4주) 전부 무료!" : `테스트 초대 ${ref.invites}건 · 무료 ${weeks}주 확보`);
+}
+
+function inviteTextValue() {
+  const ta = document.getElementById("inviteText");
+  return (ta && ta.value.trim()) || buildInviteMessage();
+}
+
+function sendInviteSms(event) {
+  const input = document.getElementById("inviteFriendPhone");
+  const to = normalizePhone(input ? input.value : "");
+  if (to && !isValidPhone(to)) {
+    if (event) event.preventDefault();
+    showToast("친구 휴대폰 번호를 확인해 주세요. 예: 010-1234-5678");
+    if (input) input.focus();
+    return false;
+  }
+  const text = inviteTextValue();
+  const href = buildInviteSmsHref(to, text);
+  const link = document.getElementById("inviteSmsLink");
+  if (link) link.href = href;
+  if (to) { try { localStorage.setItem(LS_INVITE_FRIEND_PHONE, to); } catch {} }
+  recordInvite();
+  if (event) {
+    // 앵커의 기본 동작(문자 앱 열기)을 그대로 진행시킵니다.
+    return true;
+  }
+  window.location.href = href;
+  return false;
+}
+
+function isIosDevice() {
+  return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+}
+
+// 받는 사람이 있으면 sms:01012345678?body=..., 없으면 sms:?body=...
+// iOS는 받는 사람과 본문 사이를 &body= 로 연결하는 편이 안전합니다.
+function buildInviteSmsHref(toDigits, body) {
+  const enc = encodeURIComponent(body || "");
+  const d = normalizePhone(toDigits);
+  if (!d) return `sms:?body=${enc}`;
+  return isIosDevice() ? `sms:${d}&body=${enc}` : `sms:${d}?body=${enc}`;
+}
+
+function updateInviteSmsHref() {
+  const input = document.getElementById("inviteFriendPhone");
+  const link = document.getElementById("inviteSmsLink");
+  if (!input || !link) return;
+  const to = normalizePhone(input.value);
+  const hint = document.getElementById("invitePhoneHint");
+  if (hint) {
+    if (!to) hint.textContent = "번호를 넣으면 그 친구에게 바로 문자를 보낼 수 있어요. 비워 두면 문자 앱에서 받는 사람을 직접 고를 수 있어요.";
+    else if (isValidPhone(to)) hint.textContent = `${formatPhone(to)} 님에게 보낼 준비가 됐어요. 아래 버튼을 누르면 문자 앱이 열려요.`;
+    else hint.textContent = "휴대폰 번호를 다시 확인해 주세요. 예: 010-1234-5678";
+  }
+  link.href = buildInviteSmsHref(isValidPhone(to) ? to : "", inviteTextValue());
+}
+
+async function shareInvite() {
+  const text = inviteTextValue();
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: "로또 동행수 100 친구소개", text });
+      recordInvite();
+      return;
+    } catch (e) {
+      if (e && e.name === "AbortError") return;
+    }
+  }
+  await copyInvite("공유가 안 되는 환경이라 초대 문구를 복사했어요. 카톡에 붙여넣기 해 주세요.");
+}
+
+async function copyInvite(customMsg) {
+  const text = inviteTextValue();
+  let ok = false;
+  try {
+    await navigator.clipboard.writeText(text);
+    ok = true;
+  } catch {}
+  if (!ok) {
+    const ta = document.getElementById("inviteText");
+    ta.focus();
+    ta.select();
+    try { ok = document.execCommand("copy"); } catch {}
+  }
+  if (ok) {
+    recordInvite();
+    showToast(customMsg || "초대 문구를 복사했어요. 카톡·문자에 붙여넣기 하세요.");
+  } else {
+    showToast("복사가 안 돼요. 문구를 꾹 눌러 직접 복사해 주세요.");
+  }
+}
+
+let DRAWS = Array.isArray(window.BASE_DRAWS) ? [...window.BASE_DRAWS] : [];
+let STATS = null;
+let CURRENT_MODE = "balanced";
+let CURRENT_SHEETS = 20;
+let FIXED_SET = new Set();
+let EXCLUDE_SET = new Set();
+let CURRENT_GAMES = []; // array of {nums:[6], repeatCnt, pairScore}
+let THREE_END_GAMES = []; // 5 games with 3 numbers from [3,13,23,33,43]
+let ONE_END_GAMES = []; // 5 games with 3 numbers from [1,11,21,31,41]
+let INSPECT_NUM = 34;
+
+function ballClass(n) {
+  if (n <= 10) return "c1";
+  if (n <= 20) return "c2";
+  if (n <= 30) return "c3";
+  if (n <= 40) return "c4";
+  return "c5";
+}
+
+function showToast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(() => el.classList.remove("show"), 2100);
+}
+
+function formatYmd(s) {
+  if (!s || s.length !== 8) return s || "";
+  return `${s.slice(0,4)}.${s.slice(4,6)}.${s.slice(6,8)}`;
+}
+
+function computeStats() {
+  const nDraws = DRAWS.length;
+  const freq = new Array(46).fill(0);
+  const recent50 = new Array(46).fill(0);
+  const carryFreq = new Array(46).fill(0);
+  const cooc = Array.from({ length: 46 }, () => new Array(46).fill(0));
+  let carryRounds = 0;
+
+  for (let i = 0; i < nDraws; i++) {
+    const nums = DRAWS[i].n;
+    const isRec = i >= nDraws - 50;
+    for (let a = 0; a < 6; a++) {
+      const x = nums[a];
+      freq[x]++;
+      if (isRec) recent50[x]++;
+      for (let b = a + 1; b < 6; b++) {
+        const y = nums[b];
+        cooc[x][y]++;
+        cooc[y][x]++;
+      }
+    }
+    if (i > 0) {
+      const prev = new Set(DRAWS[i - 1].n);
+      let had = false;
+      for (const x of nums) {
+        if (prev.has(x)) {
+          carryFreq[x]++;
+          had = true;
+        }
+      }
+      if (had) carryRounds++;
+    }
+  }
+
+  const latest = DRAWS[nDraws - 1];
+  const latestSet = new Set(latest.n);
+
+  const pairs = [];
+  for (let a = 1; a <= 45; a++) {
+    for (let b = a + 1; b <= 45; b++) {
+      pairs.push({ a, b, cnt: cooc[a][b] });
+    }
+  }
+  pairs.sort((p, q) => q.cnt - p.cnt);
+
+  STATS = {
+    nDraws,
+    latest,
+    latestSet,
+    freq,
+    recent50,
+    carryFreq,
+    carryRate: nDraws > 1 ? ((carryRounds / (nDraws - 1)) * 100).toFixed(1) : "61.5",
+    cooc,
+    topPairs: pairs.slice(0, 12)
+  };
+}
+
+function renderHeader() {
+  const latest = STATS.latest;
+  document.getElementById("roundBadge").textContent = `1~${latest.r}회 분석`;
+  document.getElementById("latestInfo").innerHTML =
+    `직전 <strong>${latest.r}회</strong> (${formatYmd(latest.d)})`;
+  const ballsHtml = latest.n.map(n => `<span class="ball sm ${ballClass(n)}">${n}</span>`).join("") +
+    `<span class="plus-sep">+</span><span class="ball sm ${ballClass(latest.b)}">${latest.b}</span>`;
+  document.getElementById("latestBalls").innerHTML = ballsHtml;
+}
+
+function buildFilterGrid() {
+  const grid = document.getElementById("filterGrid");
+  let html = "";
+  for (let n = 1; n <= 45; n++) {
+    const cls = FIXED_SET.has(n) ? "fix" : EXCLUDE_SET.has(n) ? "exc" : "";
+    html += `<button type="button" class="mini-num ${cls}" onclick="toggleFilter(${n})">${n}</button>`;
+  }
+  grid.innerHTML = html;
+  const fArr = [...FIXED_SET].sort((a,b)=>a-b);
+  const eArr = [...EXCLUDE_SET].sort((a,b)=>a-b);
+  const parts = [];
+  if (fArr.length) parts.push(`고정 ${fArr.join(",")}`);
+  if (eArr.length) parts.push(`제외 ${eArr.join(",")}`);
+  document.getElementById("filterSummary").textContent = parts.length ? `(${parts.join(" · ")})` : "(선택 안 함)";
+}
+
+function toggleFilter(n) {
+  if (!FIXED_SET.has(n) && !EXCLUDE_SET.has(n)) {
+    if (FIXED_SET.size >= 5) {
+      showToast("고정수는 최대 5개까지 선택할 수 있어요.");
+      return;
+    }
+    FIXED_SET.add(n);
+  } else if (FIXED_SET.has(n)) {
+    FIXED_SET.delete(n);
+    EXCLUDE_SET.add(n);
+  } else {
+    EXCLUDE_SET.delete(n);
+  }
+  buildFilterGrid();
+}
+
+function clearFilters() {
+  FIXED_SET.clear();
+  EXCLUDE_SET.clear();
+  buildFilterGrid();
+}
+
+function openFilterPicker() {
+  const d = document.getElementById("filterDetails");
+  const btn = document.getElementById("modePickBtn");
+  if (d) {
+    d.open = !d.open;
+    if (btn) btn.classList.toggle("active", d.open);
+    if (d.open) d.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+}
+
+function setMode(mode) {
+  CURRENT_MODE = mode;
+  document.querySelectorAll("#modeChips .chip").forEach(c => {
+    c.classList.toggle("active", c.dataset.mode === mode);
+  });
+  const desc = {
+    balanced: "직전 회차 이월수(0~2개)와 역대·최근 반복 출현 번호를 우선 뽑고, 그 번호와 역대 가장 잘 같이 나온 <b>동행 숫자(궁합수)</b>를 가중 조합합니다. 홀짝(2:4~4:2)과 합계(100~175) 균형까지 맞춘 추천 모드예요.",
+    carry: "직전 회차 번호 중 <b>1~2개를 꼭 이월수</b>로 먼저 고정한 뒤, 그 번호와 역대 가장 자주 함께 당첨된 <b>동행 숫자</b> 위주로 조합합니다.",
+    hotpair: "역대 1회~최신 회차까지 가장 많이 반복 출현한 <b>다출현 핫 넘버</b>와 역대 최고 궁합 동행쌍을 중심으로 100게임을 구성합니다."
+  };
+  document.getElementById("modeDesc").innerHTML = desc[mode];
+  generateAndRender();
+}
+
+function setSheets(cnt) {
+  CURRENT_SHEETS = cnt;
+  document.querySelectorAll("#sheetChips .chip").forEach(c => {
+    c.classList.toggle("active", Number(c.dataset.sheets) === cnt);
+  });
+  document.getElementById("genBtn").textContent = `✨ ${cnt}장 (${cnt*5}게임) 새로 뽑기`;
+  generateAndRender();
+}
+
+function weightedPick(candidates, weights) {
+  let total = 0;
+  for (let i = 0; i < weights.length; i++) total += weights[i];
+  if (total <= 0) return candidates[Math.floor(Math.random() * candidates.length)];
+  let r = Math.random() * total;
+  for (let i = 0; i < candidates.length; i++) {
+    r -= weights[i];
+    if (r <= 0) return candidates[i];
+  }
+  return candidates[candidates.length - 1];
+}
+
+function passesBalance(nums) {
+  let odd = 0, low = 0, sum = 0;
+  const endCounts = {};
+  for (const x of nums) {
+    if (x % 2 === 1) odd++;
+    if (x <= 22) low++;
+    sum += x;
+    const e = x % 10;
+    endCounts[e] = (endCounts[e] || 0) + 1;
+    if (endCounts[e] >= 4) return false;
+  }
+  if (odd < 2 || odd > 4) return false;
+  if (low < 2 || low > 4) return false;
+  if (sum < 95 || sum > 180) return false;
+  // 4 consecutive check
+  let run = 1;
+  for (let i = 1; i < nums.length; i++) {
+    if (nums[i] === nums[i-1] + 1) {
+      run++;
+      if (run >= 4) return false;
+    } else run = 1;
+  }
+  return true;
+}
+
+function generateOneGame() {
+  const latestArr = STATS.latest.n.filter(x => !EXCLUDE_SET.has(x));
+  const pool = [];
+  for (let n = 1; n <= 45; n++) {
+    if (!EXCLUDE_SET.has(n)) pool.push(n);
+  }
+  if (pool.length < 6) return null;
+
+  const chosen = new Set(FIXED_SET);
+
+  // Anchor step
+  if (chosen.size < 6) {
+    if (CURRENT_MODE === "carry" && latestArr.length > 0) {
+      const targetCarry = Math.random() < 0.72 ? 1 : 2;
+      let tries = 0;
+      while (chosen.size < 6 && [...chosen].filter(x => STATS.latestSet.has(x)).length < targetCarry && tries < 10) {
+        tries++;
+        const avail = latestArr.filter(x => !chosen.has(x));
+        if (!avail.length) break;
+        const w = avail.map(x => 10 + STATS.carryFreq[x] * 1.5 + STATS.freq[x] * 0.2);
+        chosen.add(weightedPick(avail, w));
+      }
+    } else if (CURRENT_MODE === "balanced" && latestArr.length > 0 && Math.random() < 0.65) {
+      const avail = latestArr.filter(x => !chosen.has(x));
+      if (avail.length) {
+        const w = avail.map(x => 10 + STATS.carryFreq[x] * 1.2 + STATS.recent50[x] * 2);
+        chosen.add(weightedPick(avail, w));
+      }
+    } else if (CURRENT_MODE === "hotpair") {
+      const avail = pool.filter(x => !chosen.has(x));
+      const w = avail.map(x => Math.pow(STATS.freq[x], 2.2) + STATS.recent50[x] * 8);
+      chosen.add(weightedPick(avail, w));
+    }
+  }
+
+  // Companion-weighted expansion
+  while (chosen.size < 6) {
+    const avail = pool.filter(x => !chosen.has(x));
+    const weights = avail.map(cand => {
+      let companionScore = 0;
+      for (const anchor of chosen) {
+        companionScore += STATS.cooc[anchor][cand];
+      }
+      const baseFreq = STATS.freq[cand] * 0.45 + STATS.recent50[cand] * 2.2;
+      const carryBonus = STATS.latestSet.has(cand)
+        ? (CURRENT_MODE === "carry" ? 18 : CURRENT_MODE === "balanced" ? 6 : 2)
+        : 0;
+
+      if (CURRENT_MODE === "hotpair") {
+        return Math.pow(companionScore + 1, 1.55) + baseFreq * 1.4;
+      }
+      if (CURRENT_MODE === "carry") {
+        return Math.pow(companionScore + 1, 1.5) + baseFreq + carryBonus;
+      }
+      return Math.pow(companionScore + 1, 1.35) + baseFreq + carryBonus;
+    });
+    chosen.add(weightedPick(avail, weights));
+  }
+
+  return [...chosen].sort((a, b) => a - b);
+}
+
+function scoreGame(nums) {
+  let repeatCnt = 0;
+  let pairScore = 0;
+  for (let i = 0; i < 6; i++) {
+    if (STATS.latestSet.has(nums[i])) repeatCnt++;
+    for (let j = i + 1; j < 6; j++) {
+      pairScore += STATS.cooc[nums[i]][nums[j]];
+    }
+  }
+  return { nums, repeatCnt, pairScore };
+}
+
+function narrowHalf() {
+  if (CURRENT_GAMES.length <= 5) {
+    showToast("최소 1장(5게임)이라 더 줄일 수 없어요.");
+    return;
+  }
+  const scored = CURRENT_GAMES.map(g => {
+    const sum = g.nums.reduce((a, b) => a + b, 0);
+    const sumBonus = Math.max(0, 35 - Math.abs(sum - 138));
+    const totalScore = g.pairScore + g.repeatCnt * 22 + sumBonus;
+    return { ...g, totalScore };
+  });
+  scored.sort((a, b) => b.totalScore - a.totalScore);
+  const halfCount = Math.max(5, Math.floor((scored.length / 2) / 5) * 5);
+  CURRENT_GAMES = scored.slice(0, halfCount);
+  renderSlips();
+  const sheetsNow = Math.ceil(CURRENT_GAMES.length / 5);
+  document.getElementById("genMeta").textContent =
+    `상위 50% 압축 완료 · ${sheetsNow}장 (${CURRENT_GAMES.length}게임)`;
+  showToast(`상위 ${CURRENT_GAMES.length}게임(${sheetsNow}장)만 추렸어요!`);
+}
+
+const THREE_END_POOL = [3, 13, 23, 33, 43];
+const ONE_END_POOL = [1, 11, 21, 31, 41];
+
+function generateEndingFive(poolArr) {
+  const combos3 = [];
+  for (let i = 0; i < poolArr.length; i++) {
+    for (let j = i + 1; j < poolArr.length; j++) {
+      for (let k = j + 1; k < poolArr.length; k++) {
+        const tri = [poolArr[i], poolArr[j], poolArr[k]];
+        const score = STATS.cooc[tri[0]][tri[1]] + STATS.cooc[tri[0]][tri[2]] + STATS.cooc[tri[1]][tri[2]];
+        combos3.push({ tri, score });
+      }
+    }
+  }
+  combos3.sort((a, b) => (b.score + Math.random() * 18) - (a.score + Math.random() * 18));
+
+  const seen = new Set();
+  const games = [];
+  const otherPool = [];
+  for (let n = 1; n <= 45; n++) {
+    if (!poolArr.includes(n)) otherPool.push(n);
+  }
+
+  for (let g = 0; g < 5; g++) {
+    const base = combos3[g % combos3.length].tri.slice();
+    let bestCombo = null;
+    for (let tries = 0; tries < 60; tries++) {
+      const weights = otherPool.map(n => {
+        const syn = base.reduce((acc, b) => acc + STATS.cooc[b][n], 0);
+        const rep = STATS.latestSet.has(n) ? 1.28 : 1.0;
+        const frq = 1 + STATS.freq[n] / 250;
+        return Math.max(0.2, (syn + 8) * rep * frq);
+      });
+      const pick = base.slice();
+      const candPool = otherPool.slice();
+      const candW = weights.slice();
+      while (pick.length < 6) {
+        const total = candW.reduce((a, b) => a + b, 0);
+        let r = Math.random() * total;
+        let idx = 0;
+        for (let i = 0; i < candW.length; i++) {
+          r -= candW[i];
+          if (r <= 0) { idx = i; break; }
+        }
+        pick.push(candPool[idx]);
+        candPool.splice(idx, 1);
+        candW.splice(idx, 1);
+      }
+      pick.sort((a, b) => a - b);
+      const key = pick.join(",");
+      if (seen.has(key)) continue;
+      const sum = pick.reduce((a, b) => a + b, 0);
+      if (sum < 95 || sum > 185) continue;
+      bestCombo = scoreGame(pick);
+      seen.add(key);
+      break;
+    }
+    if (!bestCombo) {
+      const fallback = base.concat([12, 27, 34].filter(x => !base.includes(x))).slice(0, 6).sort((a, b) => a - b);
+      bestCombo = scoreGame(fallback);
+    }
+    games.push(bestCombo);
+  }
+  return games;
+}
+
+function generateThreeEndFive() {
+  THREE_END_GAMES = generateEndingFive(THREE_END_POOL);
+  renderThreeEndBox();
+}
+
+function generateOneEndFive() {
+  ONE_END_GAMES = generateEndingFive(ONE_END_POOL);
+  renderOneEndBox();
+}
+
+function renderEndingRows(boxId, gamesList, poolArr, titleTag) {
+  const box = document.getElementById(boxId);
+  if (!box) return;
+  const labels = ["A", "B", "C", "D", "E"];
+  const savedSet = new Set(loadSavedGames().map(x => x.nums.join(",")));
+  const poolSet = new Set(poolArr);
+  box.innerHTML = gamesList.map((g, idx) => {
+    const key = g.nums.join(",");
+    const isSaved = savedSet.has(key);
+    const balls = g.nums.map(n => {
+      const isEnd = poolSet.has(n);
+      const isRep = STATS.latestSet.has(n);
+      const cls = isEnd ? "hit-bonus" : (isRep ? "is-repeat" : "");
+      return `<span class="ball sm ${ballClass(n)} ${cls}" title="${isEnd ? titleTag : ''}">${n}</span>`;
+    }).join("");
+    return `
+      <div class="game-row">
+        <div class="game-left">
+          <span class="game-label">${labels[idx]}</span>
+          <div class="game-balls">${balls}</div>
+        </div>
+        <div class="game-meta">
+          <span class="meta-tag" title="동행수 궁합 점수">궁합 ${g.pairScore}</span>
+          <button type="button" class="star-btn ${isSaved ? "on" : ""}" onclick="toggleStarGame('${key}', this)" aria-label="저장">${isSaved ? "★" : "☆"}</button>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+function renderThreeEndBox() {
+  renderEndingRows("threeEndRows", THREE_END_GAMES, THREE_END_POOL, "3끝수");
+  const threeLink = document.getElementById("smsThreeLink");
+  if (threeLink) threeLink.href = buildSmsHref(buildThreeEndText());
+}
+
+function renderOneEndBox() {
+  renderEndingRows("oneEndRows", ONE_END_GAMES, ONE_END_POOL, "1끝수");
+  const oneLink = document.getElementById("smsOneLink");
+  if (oneLink) oneLink.href = buildSmsHref(buildOneEndText());
+}
+
+function generateAndRender() {
+  const targetGames = CURRENT_SHEETS * 5;
+  const seen = new Set();
+  const out = [];
+  let attempts = 0;
+  const maxAttempts = targetGames * 25;
+
+  while (out.length < targetGames && attempts < maxAttempts) {
+    attempts++;
+    const g = generateOneGame();
+    if (!g) break;
+    if (attempts < maxAttempts * 0.8 && !passesBalance(g)) continue;
+    const key = g.join(",");
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(scoreGame(g));
+  }
+
+  CURRENT_GAMES = out;
+  recordGenHistory(out, STATS.latest.r + 1);
+  renderSlips();
+}
+
+function loadSavedGames() {
+  try {
+    return JSON.parse(localStorage.getItem(LS_SAVED_GAMES) || "[]");
+  } catch { return []; }
+}
+
+function renderSlips() {
+  const grid = document.getElementById("slipsGrid");
+  const savedSet = new Set(loadSavedGames().map(g => g.nums.join(",")));
+  const labels = ["A", "B", "C", "D", "E"];
+  let html = "";
+  const slipCount = Math.ceil(CURRENT_GAMES.length / 5);
+
+  for (let s = 0; s < slipCount; s++) {
+    const slice = CURRENT_GAMES.slice(s * 5, (s + 1) * 5);
+    if (!slice.length) break;
+    html += `<div class="slip"><div class="slip-head"><span>제 ${s + 1}장</span><span class="mono">${s * 5 + 1}~${s * 5 + slice.length}번</span></div><div class="slip-rows">`;
+    slice.forEach((g, idx) => {
+      const key = g.nums.join(",");
+      const starred = savedSet.has(key);
+      const balls = g.nums.map(n => {
+        const rep = STATS.latestSet.has(n) ? " is-repeat" : "";
+        return `<span class="ball sm ${ballClass(n)}${rep}">${n}</span>`;
+      }).join("");
+      html += `
+        <div class="game-row">
+          <div class="game-left">
+            <span class="game-label">${labels[idx]}</span>
+            <div class="game-balls">${balls}</div>
+          </div>
+          <div class="game-meta">
+            <span class="meta-tag" title="직전 회차 이월수 ${g.repeatCnt}개 · 역대 동행수 합 ${g.pairScore}">이월${g.repeatCnt}·궁합${g.pairScore}</span>
+            <button type="button" class="star-btn ${starred ? "on" : ""}" onclick="toggleStarGame('${key}', this)">${starred ? "★" : "☆"}</button>
+          </div>
+        </div>`;
+    });
+    html += `</div></div>`;
+  }
+  grid.innerHTML = html;
+  document.getElementById("genMeta").textContent = `총 ${slipCount}장 · ${CURRENT_GAMES.length}게임 생성 완료 (중복 없음)`;
+  refreshSmsLinks();
+}
+
+function toggleStarGame(key, btn) {
+  const list = loadSavedGames();
+  const idx = list.findIndex(x => x.nums.join(",") === key);
+  if (idx >= 0) {
+    list.splice(idx, 1);
+    btn.classList.remove("on");
+    btn.textContent = "☆";
+    showToast("찜 목록에서 뺐어요.");
+  } else {
+    const nums = key.split(",").map(Number);
+    list.unshift({ nums, roundTarget: STATS.latest.r + 1, at: new Date().toISOString().slice(0, 10) });
+    btn.classList.add("on");
+    btn.textContent = "★";
+    showToast("내 저장 번호에 찜했어요.");
+  }
+  localStorage.setItem(LS_SAVED_GAMES, JSON.stringify(list));
+  updateSavedCount();
+}
+
+async function shareOrShowModal(title, text) {
+  if (navigator.share) {
+    try {
+      await navigator.share({ title, text });
+      return;
+    } catch (e) {
+      if (e && e.name === "AbortError") return;
+    }
+  }
+  document.getElementById("textModalBody").textContent = text;
+  document.getElementById("textModal").style.display = "flex";
+}
+
+function shareTextExport() {
+  shareOrShowModal("로또 동행수 100", buildTextExport());
+}
+
+function buildThreeEndText() {
+  if (!THREE_END_GAMES.length) return "";
+  const labels = ["A", "B", "C", "D", "E"];
+  const lines = [`[로또 동행수 100 · 3끝수 5게임]`];
+  THREE_END_GAMES.forEach((g, idx) => {
+    lines.push(`${labels[idx]}: ${g.nums.map(n => String(n).padStart(2, "0")).join(" ")}`);
+  });
+  return lines.join("\n");
+}
+
+function shareThreeEnd() {
+  const text = buildThreeEndText();
+  if (!text) return;
+  shareOrShowModal("로또 3끝수 5게임", text);
+}
+
+function buildOneEndText() {
+  if (!ONE_END_GAMES.length) return "";
+  const labels = ["A", "B", "C", "D", "E"];
+  const lines = [`[로또 동행수 100 · 1끝수 5게임]`];
+  ONE_END_GAMES.forEach((g, idx) => {
+    lines.push(`${labels[idx]}: ${g.nums.map(n => String(n).padStart(2, "0")).join(" ")}`);
+  });
+  return lines.join("\n");
+}
+
+function shareOneEnd() {
+  const text = buildOneEndText();
+  if (!text) return;
+  shareOrShowModal("로또 1끝수 5게임", text);
+}
+
+function buildSelectedSavedGamesText() {
+  const games = loadSavedGames();
+  const checks = [...document.querySelectorAll(".saved-pick-chk:checked")].map(el => Number(el.dataset.idx));
+  const picked = checks.map(i => games[i]).filter(Boolean);
+  if (!picked.length) return "";
+  return buildSavedGamesText(picked);
+}
+
+function buildSavedGamesText(picked) {
+  if (!Array.isArray(picked) || !picked.length) return "";
+  const lines = [`[로또 동행수 100 · 선택한 ${picked.length}게임]`];
+  picked.forEach((g, i) => {
+    lines.push(`${i + 1}: ${g.nums.map(n => String(n).padStart(2, "0")).join(" ")}`);
+  });
+  return lines.join("\n");
+}
+
+function shareSelectedSavedGames() {
+  const text = buildSelectedSavedGamesText();
+  if (!text) return showToast("보낼 번호를 선택해 주세요.");
+  const cnt = document.querySelectorAll(".saved-pick-chk:checked").length;
+  shareOrShowModal(`로또 선택한 ${cnt}게임`, text);
+}
+
+function updateSavedPickBtn() {
+  const link = document.getElementById("shareSavedPickLink");
+  if (!link) return;
+  const cnt = document.querySelectorAll(".saved-pick-chk:checked").length;
+  if (!cnt) {
+    link.textContent = "📱 보낼 번호를 체크해 주세요";
+    link.removeAttribute("href");
+    link.style.opacity = "0.6";
+    return;
+  }
+  link.textContent = `📱 선택한 ${cnt}게임 문자로 보내기 (무료)`;
+  link.href = buildSmsHref(buildSelectedSavedGamesText());
+  link.style.opacity = "1";
+}
+
+function buildSavedSetText(idx) {
+  let sets = [];
+  try { sets = JSON.parse(localStorage.getItem(LS_SAVED_SETS) || "[]"); } catch {}
+  const s = sets[idx];
+  if (!s) return "";
+  const lines = [`[로또 동행수 100 · ${s.roundTarget}회 ${s.games.length}게임]`];
+  (s.games || []).forEach((nums, i) => {
+    lines.push(`${i + 1}: ${nums.map(n => String(n).padStart(2, "0")).join(" ")}`);
+  });
+  return lines.join("\n");
+}
+
+function shareSavedSet(idx) {
+  const text = buildSavedSetText(idx);
+  if (!text) return;
+  let sets = [];
+  try { sets = JSON.parse(localStorage.getItem(LS_SAVED_SETS) || "[]"); } catch {}
+  const s = sets[idx];
+  shareOrShowModal(`로또 ${s.roundTarget}회 ${s.games.length}게임`, text);
+}
+
+function buildTextExport() {
+  const labels = ["A", "B", "C", "D", "E"];
+  const slipCnt = Math.ceil(CURRENT_GAMES.length / 5);
+  const lines = [`[로또 동행수 100] 1~${STATS.latest.r}회 분석 (${slipCnt}장 / ${CURRENT_GAMES.length}게임)`];
+  for (let s = 0; s < slipCnt; s++) {
+    lines.push(`\n--- 제 ${s + 1}장 ---`);
+    const slice = CURRENT_GAMES.slice(s * 5, (s + 1) * 5);
+    slice.forEach((g, idx) => {
+      lines.push(`${labels[idx]}: ${g.nums.map(n => String(n).padStart(2, "0")).join(" ")}`);
+    });
+  }
+  return lines.join("\n");
+}
+
+function openTextModal() {
+  document.getElementById("textModalBody").textContent = buildTextExport();
+  document.getElementById("textModal").style.display = "flex";
+}
+
+function closeTextModal() {
+  document.getElementById("textModal").style.display = "none";
+}
+
+function recordDownloadedSet() {
+  if (!CURRENT_GAMES.length) return;
+  let list = [];
+  try { list = JSON.parse(localStorage.getItem(LS_DOWNLOADED_SETS) || "[]"); } catch {}
+  const roundTarget = STATS.latest.r + 1;
+  const games = CURRENT_GAMES.map(g => g.nums);
+  const sig = `${roundTarget}|${games.map(n => n.join(",")).join(";")}`;
+  if (list.length && list[0].sig === sig) return;
+  list.unshift({ id: Date.now(), roundTarget, games, sig, at: new Date().toISOString().slice(0, 10) });
+  if (list.length > 30) list = list.slice(0, 30);
+  localStorage.setItem(LS_DOWNLOADED_SETS, JSON.stringify(list));
+  renderTopWinBoard();
+  renderWebAllWinBoard();
+}
+
+function prepareDownload(e) {
+  recordDownloadedSet();
+  const txt = buildTextExport();
+  const slipCnt = Math.ceil(CURRENT_GAMES.length / 5);
+  const blob = new Blob([txt], { type: "text/plain;charset=utf-8" });
+  const link = document.getElementById("dlLink");
+  link.href = URL.createObjectURL(blob);
+  link.download = `로또_${STATS.latest.r + 1}회_${slipCnt}장_${CURRENT_GAMES.length}게임.txt`;
+}
+
+function saveThreeEndSet() {
+  if (!THREE_END_GAMES.length) return;
+  let sets = [];
+  try { sets = JSON.parse(localStorage.getItem(LS_SAVED_SETS) || "[]"); } catch {}
+  sets.unshift({
+    id: Date.now(),
+    roundTarget: STATS.latest.r + 1,
+    mode: "3끝수 3개 조합",
+    sheets: 1,
+    games: THREE_END_GAMES.map(g => g.nums),
+    at: new Date().toLocaleString("ko-KR", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" })
+  });
+  if (sets.length > 10) sets = sets.slice(0, 10);
+  localStorage.setItem(LS_SAVED_SETS, JSON.stringify(sets));
+  updateSavedCount();
+  showToast("3끝수 5게임(1장)을 저장 탭에 보관했어요!");
+}
+
+function saveOneEndSet() {
+  if (!ONE_END_GAMES.length) return;
+  let sets = [];
+  try { sets = JSON.parse(localStorage.getItem(LS_SAVED_SETS) || "[]"); } catch {}
+  sets.unshift({
+    id: Date.now(),
+    roundTarget: STATS.latest.r + 1,
+    mode: "1끝수 3개 조합",
+    sheets: 1,
+    games: ONE_END_GAMES.map(g => g.nums),
+    at: new Date().toLocaleString("ko-KR", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" })
+  });
+  if (sets.length > 10) sets = sets.slice(0, 10);
+  localStorage.setItem(LS_SAVED_SETS, JSON.stringify(sets));
+  updateSavedCount();
+  showToast("1끝수 5게임(1장)을 저장 탭에 보관했어요!");
+}
+
+function saveCurrentSet() {
+  const slipCnt = Math.ceil(CURRENT_GAMES.length / 5);
+  let sets = [];
+  try { sets = JSON.parse(localStorage.getItem(LS_SAVED_SETS) || "[]"); } catch {}
+  sets.unshift({
+    id: Date.now(),
+    roundTarget: STATS.latest.r + 1,
+    mode: CURRENT_MODE,
+    sheets: slipCnt,
+    games: CURRENT_GAMES.map(g => g.nums),
+    at: new Date().toLocaleString("ko-KR", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" })
+  });
+  if (sets.length > 10) sets = sets.slice(0, 10);
+  localStorage.setItem(LS_SAVED_SETS, JSON.stringify(sets));
+  updateSavedCount();
+  showToast(`화면에 보이는 ${CURRENT_GAMES.length}게임(${slipCnt}장)을 저장했어요!`);
+}
+
+/* STATS RENDER */
+function renderStats() {
+  // 1~45 grid
+  const ig = document.getElementById("inspectGrid");
+  let gHtml = "";
+  for (let n = 1; n <= 45; n++) {
+    gHtml += `<button type="button" class="inspect-btn ${n === INSPECT_NUM ? "active" : ""}" onclick="selectInspect(${n})">${n}</button>`;
+  }
+  ig.innerHTML = gHtml;
+  renderInspectDetail();
+
+  // Carryover bars (latest 6 + top carryover)
+  document.getElementById("carrySub").textContent =
+    `전체 ${STATS.nDraws - 1}번의 다음 회차 중 약 ${STATS.carryRate}%에서 직전 회차 번호가 반복 출현했어요. (아래: 직전 ${STATS.latest.r}회 번호별 역대 이월 횟수)`;
+  const latestCarry = STATS.latest.n.map(n => ({ n, cnt: STATS.carryFreq[n], total: STATS.freq[n] }))
+    .sort((a, b) => b.cnt - a.cnt);
+  const maxC = Math.max(...STATS.carryFreq);
+  document.getElementById("carryBars").innerHTML = latestCarry.map(it => `
+    <div class="bar-row">
+      <span class="ball sm ${ballClass(it.n)}">${it.n}</span>
+      <div class="bar-track"><div class="bar-fill" style="width:${(it.cnt / maxC * 100).toFixed(1)}%"></div></div>
+      <span class="bar-val">${it.cnt}회</span>
+    </div>
+  `).join("");
+
+  // Top pairs
+  document.getElementById("topPairs").innerHTML = STATS.topPairs.map(p => `
+    <div class="pair-item">
+      <div class="pair-balls">
+        <span class="ball sm ${ballClass(p.a)}">${p.a}</span>
+        <span class="ball sm ${ballClass(p.b)}">${p.b}</span>
+      </div>
+      <span class="pair-cnt">${p.cnt}회</span>
+    </div>
+  `).join("");
+
+  // Top frequency
+  const freqArr = [];
+  for (let n = 1; n <= 45; n++) freqArr.push({ n, cnt: STATS.freq[n] });
+  freqArr.sort((a, b) => b.cnt - a.cnt);
+  const maxF = freqArr[0].cnt;
+  document.getElementById("topFreqBars").innerHTML = freqArr.slice(0, 12).map(it => `
+    <div class="bar-row">
+      <span class="ball sm ${ballClass(it.n)}">${it.n}</span>
+      <div class="bar-track"><div class="bar-fill" style="width:${(it.cnt / maxF * 100).toFixed(1)}%;background:var(--teal);"></div></div>
+      <span class="bar-val">${it.cnt}회</span>
+    </div>
+  `).join("");
+}
+
+function selectInspect(n) {
+  INSPECT_NUM = n;
+  renderStats();
+}
+
+function renderInspectDetail() {
+  const n = INSPECT_NUM;
+  const companions = [];
+  for (let m = 1; m <= 45; m++) {
+    if (m !== n) companions.push({ m, cnt: STATS.cooc[n][m] });
+  }
+  companions.sort((a, b) => b.cnt - a.cnt);
+  const top6 = companions.slice(0, 6);
+
+  document.getElementById("inspectDetail").innerHTML = `
+    <div style="display:flex;align-items:center;gap:10px;">
+      <span class="ball lg ${ballClass(n)}">${n}</span>
+      <div>
+        <div style="font-weight:700;font-size:14px;">${n}번 반복 · 동행 분석</div>
+        <div style="font-size:12px;color:var(--ink-sub);">1~${STATS.latest.r}회 누적 통계</div>
+      </div>
+    </div>
+    <div class="inspect-kpis">
+      <div class="kpi-box"><div class="kpi-val">${STATS.freq[n]}회</div><div class="kpi-lbl">총 출현</div></div>
+      <div class="kpi-box"><div class="kpi-val">${STATS.recent50[n]}회</div><div class="kpi-lbl">최근 50회</div></div>
+      <div class="kpi-box"><div class="kpi-val">${STATS.carryFreq[n]}회</div><div class="kpi-lbl">연속 이월</div></div>
+    </div>
+    <div style="font-size:12px;font-weight:700;margin-bottom:6px;">🤝 ${n}번과 같이 잘 나온 동행 숫자 TOP 6</div>
+    <div class="pair-list">
+      ${top6.map(c => `
+        <div class="pair-item" style="background:var(--surface);">
+          <div class="pair-balls"><span class="ball sm ${ballClass(c.m)}">${c.m}</span><span style="font-size:12px;font-weight:600;">${c.m}번</span></div>
+          <span class="pair-cnt">${c.cnt}회 동행</span>
+        </div>
+      `).join("")}
+    </div>
+  `;
+}
+
+/* SAVED RENDER */
+function updateSavedCount() {
+  const games = loadSavedGames();
+  let sets = [];
+  try { sets = JSON.parse(localStorage.getItem(LS_SAVED_SETS) || "[]"); } catch {}
+  document.getElementById("savedCnt").textContent = games.length + sets.length;
+  renderTopWinBoard();
+  renderWebAllWinBoard();
+}
+
+function renderSaved() {
+  const games = loadSavedGames();
+  const gEl = document.getElementById("savedGamesList");
+  if (!games.length) {
+    gEl.innerHTML = `<div class="empty-box">아직 별표(☆)로 찜한 게임이 없어요.</div>`;
+  } else {
+    gEl.innerHTML = `
+      <div style="margin-bottom:8px;display:grid;gap:6px;">
+        <a id="shareSavedPickLink" class="btn-sec btn-sms" href="#" onclick="return sendSms('selected', event)" style="width:100%;">📱 선택한 ${games.length}게임 문자로 보내기 (무료)</a>
+        <button type="button" class="btn-sec" onclick="shareSelectedSavedGames()" style="width:100%;font-size:12px;">🔗 공유·복사로 보내기</button>
+      </div>
+    ` + games.map((g, idx) => `
+      <div class="saved-item">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <input type="checkbox" class="saved-pick-chk" data-idx="${idx}" checked onchange="updateSavedPickBtn()" style="width:16px;height:16px;accent-color:var(--accent);">
+          <div class="game-balls">${g.nums.map(n => `<span class="ball sm ${ballClass(n)}">${n}</span>`).join("")}</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span style="font-size:11px;color:var(--ink-sub);">${g.roundTarget ? g.roundTarget + "회 · " : ""}${g.at || ""}</span>
+          <button class="chip" style="padding:4px 8px;font-size:11px;" onclick="removeSavedGame(${idx})">삭제</button>
+        </div>
+      </div>
+    `).join("");
+  }
+
+  let sets = [];
+  try { sets = JSON.parse(localStorage.getItem(LS_SAVED_SETS) || "[]"); } catch {}
+  const sEl = document.getElementById("savedSetsList");
+  if (!sets.length) {
+    sEl.innerHTML = `<div class="empty-box">보관한 세트가 아직 없어요.</div>`;
+  } else {
+    sEl.innerHTML = sets.map((s, idx) => `
+      <div class="saved-item">
+        <div>
+          <div style="font-weight:700;font-size:13px;">${s.mode && s.mode.includes("끝수") ? s.mode + " · " : ""}${s.roundTarget}회 대비 · ${s.sheets}장 (${s.games.length}게임)</div>
+          <div style="font-size:11px;color:var(--ink-sub);">${s.at}</div>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <a class="chip" style="padding:5px 10px;font-size:11px;background:var(--teal-soft);color:var(--teal);text-decoration:none;" href="${buildSmsHref(buildSavedSetText(idx))}" onclick="return sendSms('set', event, ${idx})">📱 문자</a>
+          <button class="chip" style="padding:5px 10px;font-size:11px;" onclick="shareSavedSet(${idx})">🔗 공유</button>
+          <button class="chip" style="padding:5px 10px;font-size:11px;" onclick="openCheckForSet(${idx})">🎯 당첨확인</button>
+          <button class="chip" style="padding:5px 10px;font-size:11px;" onclick="loadSavedSet(${idx})">불러오기</button>
+          <button class="chip" style="padding:5px 10px;font-size:11px;" onclick="removeSavedSet(${idx})">삭제</button>
+        </div>
+      </div>
+    `).join("");
+  }
+  updateSavedPickBtn();
+}
+
+function removeSavedGame(idx) {
+  const list = loadSavedGames();
+  list.splice(idx, 1);
+  localStorage.setItem(LS_SAVED_GAMES, JSON.stringify(list));
+  updateSavedCount();
+  renderSaved();
+  renderSlips();
+}
+
+function clearSavedGames() {
+  localStorage.removeItem(LS_SAVED_GAMES);
+  updateSavedCount();
+  renderSaved();
+  renderSlips();
+}
+
+function loadSavedSet(idx) {
+  let sets = [];
+  try { sets = JSON.parse(localStorage.getItem(LS_SAVED_SETS) || "[]"); } catch {}
+  const s = sets[idx];
+  if (!s) return;
+  CURRENT_SHEETS = s.sheets;
+  CURRENT_GAMES = s.games.map(scoreGame);
+  switchTab("gen");
+  renderSlips();
+  showToast(`${s.sheets}장 세트를 불러왔어요.`);
+}
+
+function removeSavedSet(idx) {
+  let sets = [];
+  try { sets = JSON.parse(localStorage.getItem(LS_SAVED_SETS) || "[]"); } catch {}
+  sets.splice(idx, 1);
+  localStorage.setItem(LS_SAVED_SETS, JSON.stringify(sets));
+  updateSavedCount();
+  renderSaved();
+}
+
+function clearSavedSets() {
+  localStorage.removeItem(LS_SAVED_SETS);
+  updateSavedCount();
+  renderSaved();
+}
+
+let CHECK_WIN_ONLY = true;
+let CHECK_TARGET_VAL = "";
+
+function toggleWinOnly() {
+  CHECK_WIN_ONLY = !CHECK_WIN_ONLY;
+  const btn = document.getElementById("winOnlyBtn");
+  btn.textContent = `당첨 줄만 보기: ${CHECK_WIN_ONLY ? "ON" : "OFF"}`;
+  btn.classList.toggle("active", CHECK_WIN_ONLY);
+  renderWinCheck();
+}
+
+function openCheckForSet(idx) {
+  CHECK_TARGET_VAL = `set:${idx}`;
+  switchTab("check");
+}
+
+function syncLatestAndCheck() {
+  syncLatest().then(() => {
+    if (document.getElementById("panel-check").classList.contains("active")) {
+      populateCheckSelectors();
+      renderWinCheck();
+    }
+  });
+}
+
+function populateCheckSelectors() {
+  const tSel = document.getElementById("checkTargetSel");
+  const prevT = CHECK_TARGET_VAL || tSel.value || "";
+  let sets = [];
+  try { sets = JSON.parse(localStorage.getItem(LS_SAVED_SETS) || "[]"); } catch {}
+  const savedGames = loadSavedGames();
+
+  let tOpts = "";
+  sets.forEach((s, idx) => {
+    const tag = s.mode && s.mode.includes("끝수") ? s.mode + " · " : "";
+    tOpts += `<option value="set:${idx}">${tag}보관 세트 #${idx + 1} (${s.roundTarget}회 대비 · ${s.games.length}게임)</option>`;
+  });
+  if (savedGames.length) {
+    tOpts += `<option value="starred">⭐ 찜한 개별 게임 (${savedGames.length}게임)</option>`;
+  }
+  if (!tOpts) {
+    tOpts = `<option value="none">저장된 번호가 없어요</option>`;
+  }
+  tSel.innerHTML = tOpts;
+  if (prevT && [...tSel.options].some(o => o.value === prevT)) {
+    tSel.value = prevT;
+  } else if (sets.length) {
+    tSel.value = "set:0";
+  } else if (savedGames.length) {
+    tSel.value = "starred";
+  } else {
+    tSel.value = "none";
+  }
+  CHECK_TARGET_VAL = tSel.value;
+
+  const rSel = document.getElementById("checkRoundSel");
+  const prevR = rSel.value;
+  let rOpts = "";
+  const minIdx = Math.max(0, DRAWS.length - 40);
+  for (let i = DRAWS.length - 1; i >= minIdx; i--) {
+    const d = DRAWS[i];
+    rOpts += `<option value="${d.r}">${d.r}회 (${formatYmd(d.d)})</option>`;
+  }
+  rSel.innerHTML = rOpts;
+  if (prevR && [...rSel.options].some(o => o.value === prevR)) {
+    rSel.value = prevR;
+  }
+}
+
+function judgeRank(nums, winSet, bonus) {
+  let hit = 0;
+  let hasBonus = false;
+  for (const x of nums) {
+    if (winSet.has(x)) hit++;
+    if (x === bonus) hasBonus = true;
+  }
+  if (hit === 6) return { rank: 1, rankLabel: "1등 🎉", cls: "win1", hit, hasBonus };
+  if (hit === 5 && hasBonus) return { rank: 2, rankLabel: "2등 🎊", cls: "win2", hit, hasBonus };
+  if (hit === 5) return { rank: 3, rankLabel: "3등 🎊", cls: "win3", hit, hasBonus };
+  if (hit === 4) return { rank: 4, rankLabel: "4등 (5만원)", cls: "win4", hit, hasBonus };
+  if (hit === 3) return { rank: 5, rankLabel: "5등 (5천원)", cls: "win5", hit, hasBonus };
+  return { rank: 0, rankLabel: `${hit}개 일치`, cls: "", hit, hasBonus };
+}
+
+function renderWinCheck() {
+  const tSel = document.getElementById("checkTargetSel");
+  const rSel = document.getElementById("checkRoundSel");
+  if (!tSel.options.length) populateCheckSelectors();
+  CHECK_TARGET_VAL = tSel.value || "";
+
+  const roundNo = Number(rSel.value || STATS.latest.r);
+  const draw = DRAWS.find(d => d.r === roundNo) || STATS.latest;
+  const winSet = new Set(draw.n);
+
+  document.getElementById("checkRoundLabel").innerHTML =
+    `<strong>${draw.r}회</strong> (${formatYmd(draw.d)}) 당첨번호`;
+  document.getElementById("checkRoundBalls").innerHTML =
+    draw.n.map(n => `<span class="ball sm ${ballClass(n)}">${n}</span>`).join("") +
+    `<span class="plus-sep">+</span><span class="ball sm ${ballClass(draw.b)}">${draw.b}</span>`;
+
+  let games = [];
+  if (CHECK_TARGET_VAL === "starred") {
+    games = loadSavedGames().map((g, i) => ({ label: `찜#${i+1}`, nums: g.nums, roundTarget: g.roundTarget || null }));
+  } else if (CHECK_TARGET_VAL.startsWith("set:")) {
+    const idx = Number(CHECK_TARGET_VAL.split(":")[1]);
+    let sets = [];
+    try { sets = JSON.parse(localStorage.getItem(LS_SAVED_SETS) || "[]"); } catch {}
+    const s = sets[idx];
+    if (s) {
+      games = s.games.map((nums, i) => ({ label: `${Math.floor(i/5)+1}장-${["A","B","C","D","E"][i%5]}`, nums, roundTarget: s.roundTarget || null }));
+    }
+  }
+
+  const counts = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 0: 0 };
+  let pendingCnt = 0;
+  let checkedCnt = 0;
+  const results = games.map(g => {
+    if (g.roundTarget && g.roundTarget > STATS.latest.r) {
+      pendingCnt++;
+      return { ...g, rank: 0, rankLabel: `⏳ ${g.roundTarget}회 추첨 전`, cls: "", hit: 0, hasBonus: false, pending: true };
+    }
+    checkedCnt++;
+    const r = judgeRank(g.nums, winSet, draw.b);
+    counts[r.rank]++;
+    return { ...g, ...r, pending: false };
+  });
+
+  const fixedPrize = counts[4] * 50000 + counts[5] * 5000;
+  const highWin = counts[1] + counts[2] + counts[3];
+  const totalWin = highWin + counts[4] + counts[5];
+  if (!games.length) {
+    document.getElementById("checkPrizeSummary").textContent =
+      "저장된 번호가 없어요. 생성 화면에서 번호를 저장하면 여기에서 당첨을 확인할 수 있어요.";
+  } else if (checkedCnt === 0) {
+    document.getElementById("checkPrizeSummary").textContent =
+      `⏳ ${pendingCnt}게임 모두 아직 추첨 전 회차라 당첨 확인에 적용되지 않았어요`;
+  } else {
+    document.getElementById("checkPrizeSummary").textContent =
+      `총 ${checkedCnt}게임 확인 · ${totalWin}게임 당첨` +
+      (pendingCnt > 0 ? ` (미추첨 ${pendingCnt}게임 제외)` : "") +
+      (fixedPrize > 0 ? ` · 4·5등 합계 ${fixedPrize.toLocaleString()}원` : "") +
+      (highWin > 0 ? ` (+ 1~3등 ${highWin}건!)` : "");
+  }
+
+  document.getElementById("checkRankGrid").innerHTML = [1, 2, 3, 4, 5].map(rk => `
+    <div class="rank-box ${counts[rk] > 0 ? "has-win" : ""}">
+      <div class="rk-name">${rk}등</div>
+      <div class="rk-cnt">${counts[rk]}</div>
+    </div>
+  `).join("");
+
+  const listEl = document.getElementById("checkGamesList");
+  if (!games.length) {
+    listEl.innerHTML = `<div class="empty-box">저장된 번호가 없어요. 생성 화면에서 번호를 저장하면 여기에서 당첨을 확인할 수 있어요.</div>`;
+    return;
+  }
+  const visible = CHECK_WIN_ONLY ? results.filter(r => r.rank > 0) : results;
+  if (!visible.length) {
+    listEl.innerHTML = `<div class="empty-box">${CHECK_WIN_ONLY ? "이 회차 기준으로는 당첨된 게임이 없어요. (상단 '당첨 줄만 보기'를 끄면 전체 일치 개수를 볼 수 있어요)" : "비교할 게임이 없어요."}</div>`;
+    return;
+  }
+
+  listEl.innerHTML = visible.map(g => {
+    const balls = g.nums.map(n => {
+      let cls = "dim";
+      if (winSet.has(n)) cls = "hit";
+      else if (n === draw.b && g.hit === 5) cls = "hit-bonus";
+      return `<span class="ball sm ${ballClass(n)} ${cls}">${n}</span>`;
+    }).join("");
+    return `
+      <div class="saved-item">
+        <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+          <span class="meta-tag" style="min-width:48px;text-align:center;">${g.label}</span>
+          <div class="game-balls">${balls}</div>
+        </div>
+        <span class="rank-badge ${g.cls}">${g.rankLabel}</span>
+      </div>
+    `;
+  }).join("");
+}
+
+function switchTab(tab) {
+  document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+  document.querySelectorAll(".panel").forEach(p => p.classList.toggle("active", p.id === `panel-${tab}`));
+  if (tab === "check") { populateCheckSelectors(); renderWinCheck(); }
+  if (tab === "stats") renderStats();
+  if (tab === "saved") renderSaved();
+}
+
+function mergeExtraDraws(extra) {
+  if (!Array.isArray(extra) || !extra.length) return false;
+  const map = new Map(DRAWS.map(d => [d.r, d]));
+  let changed = false;
+  for (const d of extra) {
+    if (!map.has(d.r)) {
+      map.set(d.r, d);
+      changed = true;
+    }
+  }
+  if (changed) {
+    DRAWS = [...map.values()].sort((a, b) => a.r - b.r);
+    computeStats();
+    renderHeader();
+    renderStats();
+  }
+  return changed;
+}
+
+async function syncLatest() {
+  if (STATIC_MODE) {
+    openInfo("최신 회차 안내",
+      `이 웹 버전은 <b>1~${STATS.latest.r}회(${formatYmd(STATS.latest.d)})</b> 당첨 데이터를 함께 담아 동작해요.<br><br>` +
+      `새 회차가 추첨되면 <b>draws_data.js</b>만 갱신해 다시 올리면 자동으로 반영돼요. 이번 주 당첨번호는 <a class="info-link" href="https://www.dhlottery.co.kr/gameResult.do?method=byWin" target="_blank" rel="noopener">동행복권 당첨결과</a>에서 확인할 수 있어요.`);
+    return;
+  }
+  const btn = document.getElementById("syncBtn");
+  btn.disabled = true;
+  btn.textContent = "⏳ 확인 중...";
+  try {
+    const res = await fetch("api/sync", { method: "POST" });
+    const data = await res.json();
+    if (data.ok) {
+      const changed = mergeExtraDraws(data.draws);
+      if (changed) {
+        generateAndRender();
+        showToast(`${data.latest}회까지 반영했어요!`);
+      } else {
+        showToast(`현재 ${data.latest}회가 가장 최신 회차예요.`);
+      }
+    } else {
+      showToast("최신 회차 확인에 실패했어요.");
+    }
+  } catch {
+    showToast("잠시 후 다시 눌러 주세요.");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "🔄 최신 회차 확인";
+  }
+}
+
+function renderTopWinBoard() {
+  const el = document.getElementById("topWinBoard");
+  if (!el) return;
+
+  const drawMap = new Map();
+  for (const d of DRAWS) drawMap.set(d.r, { winSet: new Set(d.n), bonus: d.b });
+
+  let sets = [];
+  try { sets = JSON.parse(localStorage.getItem(LS_SAVED_SETS) || "[]"); } catch {}
+  let dls = [];
+  try { dls = JSON.parse(localStorage.getItem(LS_DOWNLOADED_SETS) || "[]"); } catch {}
+  const starred = loadSavedGames();
+
+  const seen = new Set();
+  const counts = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+  let checkedCnt = 0;
+  let pendingCnt = 0;
+
+  function checkEntry(nums, targetRound) {
+    if (!Array.isArray(nums) || nums.length !== 6) return;
+    const rNo = Number(targetRound || STATS.latest.r);
+    const key = `${rNo}|${nums.join(",")}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+
+    const draw = drawMap.get(rNo);
+    if (!draw) {
+      pendingCnt++;
+      return;
+    }
+    checkedCnt++;
+    const res = judgeRank(nums, draw.winSet, draw.bonus);
+    if (res.rank >= 1 && res.rank <= 5) counts[res.rank]++;
+  }
+
+  for (const s of sets) {
+    for (const nums of (s.games || [])) checkEntry(nums, s.roundTarget);
+  }
+  for (const dl of dls) {
+    for (const nums of (dl.games || [])) checkEntry(nums, dl.roundTarget);
+  }
+  for (const g of starred) {
+    checkEntry(g.nums, g.roundTarget || STATS.latest.r);
+  }
+
+  const totalWins = counts[1] + counts[2] + counts[3] + counts[4] + counts[5];
+  let metaText = "";
+  if (seen.size === 0) {
+    metaText = "저장·다운로드한 번호가 아직 없어요";
+  } else if (checkedCnt === 0) {
+    metaText = `추첨 대기 ${pendingCnt}게임 (토요일 추첨 후 자동 집계)`;
+  } else {
+    metaText = `총 ${checkedCnt}게임 확인 · 당첨 ${totalWins}건` + (pendingCnt ? ` (대기 ${pendingCnt})` : "");
+  }
+
+  el.innerHTML = `
+    <div class="top-win-card">
+      <div class="top-win-head">
+        <span class="top-win-title">🏆 내 저장·다운로드 누적 당첨</span>
+        <span class="top-win-meta">${metaText}</span>
+      </div>
+      <div class="top-win-grid">
+        ${[1, 2, 3, 4, 5].map(r => `
+          <div class="top-win-box ${counts[r] > 0 ? "has-win" : ""}">
+            <div class="top-win-rank">${r}등</div>
+            <div class="top-win-cnt">${counts[r]}</div>
+          </div>
+        `).join("")}
+      </div>
+    </div>
+  `;
+}
+
+/* 🌐 웹 전체 누적 당첨 : 이 기기에서 생성·보관·다운로드·찜한 모든 번호를 회차별로 누적 집계 */
+const LS_GEN_HISTORY = "lotto_gen_history_v1";
+let WEB_ALL_ROUND_FILTER = "all";
+
+function recordGenHistory(gamesArr, roundTarget) {
+  if (!Array.isArray(gamesArr) || !gamesArr.length) return;
+  let hist = {};
+  try { hist = JSON.parse(localStorage.getItem(LS_GEN_HISTORY) || "{}"); } catch {}
+  const key = String(roundTarget);
+  const existing = Array.isArray(hist[key]) ? hist[key] : [];
+  const seen = new Set(existing.map(g => g.join(",")));
+  for (const g of gamesArr) {
+    const nums = Array.isArray(g) ? g : g.nums;
+    if (!Array.isArray(nums) || nums.length !== 6) continue;
+    const k = nums.join(",");
+    if (!seen.has(k)) {
+      seen.add(k);
+      existing.push(nums);
+    }
+  }
+  hist[key] = existing.slice(-500);
+  const keys = Object.keys(hist).sort((a, b) => Number(b) - Number(a)).slice(0, 30);
+  const trimmed = {};
+  for (const k of keys) trimmed[k] = hist[k];
+  try { localStorage.setItem(LS_GEN_HISTORY, JSON.stringify(trimmed)); } catch {}
+  renderWebAllWinBoard();
+}
+
+function renderWebAllWinBoard(selectedVal) {
+  const el = document.getElementById("webAllWinBoard");
+  if (!el) return;
+  if (selectedVal !== undefined) WEB_ALL_ROUND_FILTER = selectedVal;
+
+  const drawMap = new Map();
+  for (const d of DRAWS) drawMap.set(d.r, { winSet: new Set(d.n), bonus: d.b });
+
+  let hist = {};
+  try { hist = JSON.parse(localStorage.getItem(LS_GEN_HISTORY) || "{}"); } catch {}
+  let sets = [];
+  try { sets = JSON.parse(localStorage.getItem(LS_SAVED_SETS) || "[]"); } catch {}
+  let dls = [];
+  try { dls = JSON.parse(localStorage.getItem(LS_DOWNLOADED_SETS) || "[]"); } catch {}
+  const starred = loadSavedGames();
+
+  const buckets = new Map();
+  function addNum(rNo, nums) {
+    if (!Array.isArray(nums) || nums.length !== 6) return;
+    if (!buckets.has(rNo)) buckets.set(rNo, new Set());
+    buckets.get(rNo).add(nums.join(","));
+  }
+  for (const [rk, arr] of Object.entries(hist)) {
+    const rNo = Number(rk);
+    for (const nums of (arr || [])) addNum(rNo, nums);
+  }
+  for (const s of sets) for (const nums of (s.games || [])) addNum(Number(s.roundTarget || STATS.latest.r), nums);
+  for (const dl of dls) for (const nums of (dl.games || [])) addNum(Number(dl.roundTarget || STATS.latest.r), nums);
+  for (const g of starred) addNum(Number(g.roundTarget || STATS.latest.r), g.nums);
+
+  const drawnRounds = [...buckets.keys()].filter(r => drawMap.has(r)).sort((a, b) => b - a);
+  const latestPoolRounds = DRAWS.slice(-10).map(d => d.r).reverse();
+  const roundOptions = [...new Set([...drawnRounds, ...latestPoolRounds])].sort((a, b) => b - a);
+
+  const counts = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+  let checkedCnt = 0;
+  let pendingCnt = 0;
+
+  if (WEB_ALL_ROUND_FILTER === "all") {
+    for (const [rNo, keySet] of buckets.entries()) {
+      const draw = drawMap.get(rNo);
+      if (!draw) { pendingCnt += keySet.size; continue; }
+      for (const k of keySet) {
+        checkedCnt++;
+        const nums = k.split(",").map(Number);
+        const res = judgeRank(nums, draw.winSet, draw.bonus);
+        if (res.rank >= 1 && res.rank <= 5) counts[res.rank]++;
+      }
+    }
+  } else {
+    const rNo = Number(WEB_ALL_ROUND_FILTER);
+    const draw = drawMap.get(rNo);
+    const keySet = buckets.get(rNo) || new Set();
+    if (draw) {
+      for (const k of keySet) {
+        checkedCnt++;
+        const nums = k.split(",").map(Number);
+        const res = judgeRank(nums, draw.winSet, draw.bonus);
+        if (res.rank >= 1 && res.rank <= 5) counts[res.rank]++;
+      }
+    }
+  }
+
+  const totalWins = counts[1] + counts[2] + counts[3] + counts[4] + counts[5];
+  const scopeLabel = WEB_ALL_ROUND_FILTER === "all" ? "전체 회차 합산" : `${WEB_ALL_ROUND_FILTER}회`;
+  const metaText = checkedCnt === 0
+    ? `${scopeLabel} · 추첨 완료된 생성/저장 기록 없음` + (pendingCnt ? ` (추첨 대기 ${pendingCnt}게임)` : "")
+    : `${scopeLabel} · ${checkedCnt.toLocaleString()}게임 중 당첨 ${totalWins}건` + (pendingCnt && WEB_ALL_ROUND_FILTER === "all" ? ` (대기 ${pendingCnt})` : "");
+
+  el.innerHTML = `
+    <div class="web-win-card">
+      <div class="top-win-head" style="margin-bottom:5px;">
+        <span class="web-win-title">🌐 웹 전체 누적 당첨</span>
+        <select class="web-win-sel" aria-label="회차 선택" onchange="renderWebAllWinBoard(this.value)">
+          <option value="all" ${WEB_ALL_ROUND_FILTER === "all" ? "selected" : ""}>전체 합산 (누적)</option>
+          ${roundOptions.map(r => `<option value="${r}" ${String(r) === String(WEB_ALL_ROUND_FILTER) ? "selected" : ""}>${r}회</option>`).join("")}
+        </select>
+      </div>
+      <span class="web-win-meta">${metaText} · 현재 기기 누적 기준 (DB 연결 후 전 회원 합산)</span>
+      <div class="top-win-grid">
+        ${[1, 2, 3, 4, 5].map(r => `
+          <div class="web-win-box ${counts[r] > 0 ? "has-win" : ""}">
+            <div class="web-win-rank">${r}등</div>
+            <div class="web-win-cnt">${counts[r]}</div>
+          </div>
+        `).join("")}
+      </div>
+    </div>
+  `;
+}
+
+// Init
+computeStats();
+renderHeader();
+buildFilterGrid();
+generateThreeEndFive();
+generateOneEndFive();
+generateAndRender();
+renderStats();
+updateSavedCount();
+renderTopWinBoard();
+renderWebAllWinBoard();
+syncPhoneInputs();
+refreshSmsLinks();
+
+// 정적 웹 버전은 백엔드(api/extra)가 없으므로 서버 요청을 하지 않습니다.
+// (draws_data.js 내장 데이터로만 동작 · 콘솔 오류 0건)
+if (!STATIC_MODE) {
+  fetch("api/extra").then(r => r.json()).then(d => {
+    if (d && d.ok && mergeExtraDraws(d.draws)) {
+      generateAndRender();
+      renderTopWinBoard();
+      renderWebAllWinBoard();
+    }
+  }).catch(() => {});
+}
+</script>
+</body>
+</html>
