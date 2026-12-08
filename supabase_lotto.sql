@@ -619,6 +619,98 @@ grant execute on function public.lotto_admin_stats() to authenticated;
 grant execute on function public.lotto_my_summary() to authenticated;
 grant execute on function public.grant_membership(uuid, int) to authenticated;
 
+-- 6-7. 관리자 지목·해제 — 관리자만 (한 번 눌러 다른 회원을 관리자로 바꿉니다)
+--   · 지목된 관리자도 is_admin = true 이므로 화면에서 ♾️ 평생 무료로 동작합니다.
+--   · 내 관리자 권한은 스스로 해제할 수 없습니다 (잠금 방지).
+create or replace function public.lotto_admin_set_admin(target_user uuid, make_admin boolean)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_admin boolean := coalesce(make_admin, false);
+  v_row   public.lotto_profiles;
+begin
+  if not public.lotto_is_admin() then
+    raise exception 'not_admin';
+  end if;
+
+  if target_user = auth.uid() and not v_admin then
+    raise exception 'cannot_demote_self';
+  end if;
+
+  update public.lotto_profiles
+     set is_admin = v_admin
+   where id = target_user
+   returning * into v_row;
+
+  if v_row.id is null then
+    raise exception 'user_not_found';
+  end if;
+
+  return jsonb_build_object(
+    'ok', true,
+    'id', v_row.id,
+    'nickname', v_row.nickname,
+    'is_admin', v_row.is_admin
+  );
+end;
+$$;
+
+-- 6-8. 이용권 직접 부여 — 관리자만 (관리자 탭의 회원 관리 버튼)
+--   days > 0 : 그 일수만큼 연장 (최대 10년 3660일)
+--   days = 0 : 평생 무료 (2099-12-31 23:59:59+09 까지)
+--   days < 0 : 이용권 해제 (membership_until = null)
+create or replace function public.lotto_admin_grant(target_user uuid, days int)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_days int := coalesce(days, 0);
+  v_row  public.lotto_profiles;
+begin
+  if not public.lotto_is_admin() then
+    raise exception 'not_admin';
+  end if;
+
+  if v_days < 0 then
+    update public.lotto_profiles
+       set membership_until = null
+     where id = target_user
+     returning * into v_row;
+  elsif v_days = 0 then
+    update public.lotto_profiles
+       set membership_until = timestamptz '2099-12-31 23:59:59+09'
+     where id = target_user
+     returning * into v_row;
+  else
+    update public.lotto_profiles
+       set membership_until = greatest(coalesce(membership_until, now()), now())
+                              + make_interval(days => least(v_days, 3660))
+     where id = target_user
+     returning * into v_row;
+  end if;
+
+  if v_row.id is null then
+    raise exception 'user_not_found';
+  end if;
+
+  return jsonb_build_object(
+    'ok', true,
+    'id', v_row.id,
+    'nickname', v_row.nickname,
+    'is_admin', v_row.is_admin,
+    'membership_until', v_row.membership_until
+  );
+end;
+$$;
+
+grant execute on function public.lotto_admin_set_admin(uuid, boolean) to authenticated;
+grant execute on function public.lotto_admin_grant(uuid, int) to authenticated;
+
 -- ============================================================================
 --  7. 사진 저장소 — lotto-proofs (비공개)
 --     · 인증한 회원이 자기 폴더(auth.uid()/*)에만 올립니다.
@@ -655,6 +747,10 @@ create policy "lotto proofs owner delete" on storage.objects
 --  8. 관리자 지정 (한 번만 실행)
 --     가입한 뒤 아래 주석을 풀고 본인 이메일로 바꿔 Run 하세요.
 --     예) update public.lotto_profiles set is_admin = true where email = '6415980@naver.com';
+--     · 이렇게 지정한 계정은 화면에서 ♾️ 관리자 · 평생 무료로 동작합니다.
+--     · 이후에는 앱의 [관리자] 탭 → 👥 회원 관리에서 버튼으로 다른 회원을
+--       관리자로 지정/해제하거나 무료 이용권(♾️ 평생 무료)을 줄 수 있습니다.
+--       (그 버튼들은 6-7·6-8 함수가 있어야 동작합니다.)
 -- ============================================================================
 -- update public.lotto_profiles set is_admin = true where email = '6415980@naver.com';
 
