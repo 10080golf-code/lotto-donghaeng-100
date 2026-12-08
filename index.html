@@ -2067,7 +2067,7 @@
         <ul>
           <li>서비스의 기본 기능은 무료로 이용할 수 있습니다.</li>
           <li><b>2027년 2월 28일까지는 베타 기간</b>으로 운영되며, 유료 결제 없이 무료 체험 및 친구 소개 혜택을 통해 서비스를 이용할 수 있습니다. 정식 유료 전환 여부와 요금은 추후 서비스 화면에 사전 공지합니다.</li>
-          <li>베타 기간 중에는 <b>친구 소개 1명당 1주(7일) 무제한 무료, 최대 8명</b>까지 적립할 수 있으며, <b>8명 이상 소개 가입 시 2027년 2월 말까지 100% 무료 무제한</b>으로 이용할 수 있습니다. 소개한 친구가 실제로 가입한 것이 확인된 경우에만 적용됩니다.</li>
+          <li>베타 기간 중에는 <b>친구 소개 1명당 1주(7일) 무제한 무료, 최대 5명</b>까지 적립할 수 있으며, <b>5명 이상 소개 가입 시 2027년 2월 말까지 100% 무료 무제한</b>으로 이용할 수 있습니다. 소개한 친구가 실제로 가입한 것이 확인된 경우에만 적용됩니다.</li>
           <li><b>특별 오픈 이벤트</b>: 2027년 2월 28일까지 실제 가입 친구를 10명 이상 소개한 회원 중 최다 추천 상위 10명에게 1년 무제한 무료 이용권을 증정합니다. 추천 수가 같으면 먼저 달성한 회원을 우선하며, 수상자는 서비스 화면과 개별 연락으로 발표합니다.</li>
           <li>이용 기간 중에도 분석 결과는 참고 자료이며, 이용자가 구매한 복권의 당첨 여부에 대해 운영자는 책임지지 않습니다.</li>
         </ul>
@@ -2196,10 +2196,10 @@
       <button type="button" class="chip" style="padding:4px 10px;" onclick="closeInvite()">닫기</button>
     </div>
     <div id="inviteStatusLine" style="font-size:12px;color:var(--teal);font-weight:700;margin-top:8px;"></div>
-    <div class="promo-banner">🎉 <b>베타 기간 (~2027.02.28까지)</b>: 친구 1명 소개 가입당 1주(7일) 무제한 무료 · 총 8명 가능! <b>8명 이상 소개 시 2월 말까지 100% 무료!</b></div>
+    <div class="promo-banner">🎉 <b>베타 기간 (~2027.02.28까지)</b>: 친구 1명 소개 가입당 1주(7일) 무제한 무료 · 총 5명 가능! <b>5명 이상 소개 시 2월 말까지 100% 무료!</b></div>
     <div class="event-banner">🏆 <b>특별 오픈 이벤트 (~2027.02.28)</b>: 실제 가입 친구 10명 이상 소개한 분 중 최다 추천 상위 10명에게 <b>1년 무제한 무료 이용권</b> 증정!</div>
     <div class="member-terms">
-      <div>친구 <b>1명 소개 가입당 1주(7일) 무제한 무료</b> (총 8명 가능) → <b>8명 이상 시 2월 말까지 100% 무료!</b></div>
+      <div>친구 <b>1명 소개 가입당 1주(7일) 무제한 무료</b> (총 5명 가능) → <b>5명 이상 시 2월 말까지 100% 무료!</b></div>
     </div>
     <div id="inviteProgress"></div>
     <div style="font-size:12px;color:var(--ink-sub);margin-top:8px;">아래 문구를 그대로 보내거나, 고쳐서 보내도 돼요.</div>
@@ -2398,9 +2398,9 @@ function membershipState() {
   try { m = JSON.parse(localStorage.getItem(LS_MEMBER) || "null"); } catch {}
   const ref = loadReferral();
   const invites = ref.invites || 0;
-  const refWeeks = Math.min(invites, 8);
+  const refWeeks = Math.min(invites, 5);
   const refDays = refWeeks * 7;
-  const monthFree = invites >= 8;
+  const monthFree = invites >= 5;
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   let active = false;
@@ -2414,14 +2414,14 @@ function membershipState() {
 
 function referralProgressHtml(count) {
   const ref = loadReferral();
-  const n = Math.min(typeof count === "number" ? count : (ref.invites || 0), 8);
-  const pct = (n / 8) * 100;
-  const label = n >= 8 ? "8/8명 (2월 말까지 100% 무료 달성!)" : `${n}/8명 (${n}주)`;
+  const n = Math.min(typeof count === "number" ? count : (ref.invites || 0), 5);
+  const pct = (n / 5) * 100;
+  const label = n >= 5 ? "5/5명 (2월 말까지 100% 무료 달성!)" : `${n}/5명 (${n}주)`;
   return `
     <div class="ref-progress">
       <div class="ref-progress-head"><span>친구 소개 진행</span><b>${label}</b></div>
       <div class="ref-bar"><div class="ref-bar-fill" style="width:${pct}%"></div></div>
-      <div class="ref-scale">0/8명 (0주) → 8/8명 (2월 말까지 100% 무료!)</div>
+      <div class="ref-scale">0/5명 (0주) → 5/5명 (2월 말까지 100% 무료!)</div>
     </div>`;
 }
 
@@ -2432,7 +2432,7 @@ function buildInviteMessage() {
     `1~${STATS.latest.r}회 역대 당첨 데이터로 동행수·이월수를 분석해 100게임을 뽑아 주는 로또 번호 웹이에요.`,
     "",
     "💎 지금은 베타 기간이라 무료로 시작할 수 있어요.",
-    "🎁 베타 혜택(~2027.02.28까지): 친구 1명 소개 가입당 1주(7일) 무제한 무료 · 총 8명 가능! 8명 이상 소개 시 2월 말까지 100% 무료!",
+    "🎁 베타 혜택(~2027.02.28까지): 친구 1명 소개 가입당 1주(7일) 무제한 무료 · 총 5명 가능! 5명 이상 소개 시 2월 말까지 100% 무료!",
     "🏆 특별 오픈 이벤트(~2027.02.28): 실제 가입 친구 10명 이상 소개한 분 중 최다 추천 상위 10명에게 1년 무제한 무료 이용권 증정!",
     "",
     `👉 여기서 시작하기: ${inviteUrl()}`,
@@ -2453,7 +2453,7 @@ function openMembership() {
         : `아직 이용 전 · 아래 <b>🎫 무료 체험</b>이나 친구소개로 시작할 수 있어요`));
   const code = AUTH.profile ? (AUTH.profile.referral_code || st.code) : st.code;
   document.getElementById("memberModalBody").innerHTML = `
-    <div class="promo-banner">🎉 <b>베타 기간 안내 (~2027.02.28까지)</b><br>친구 1명 소개 가입당 1주(7일) 무제한 무료 · 총 8명 가능!<br><b>8명 이상 소개 시 2월 말까지 100% 무료!</b></div>
+    <div class="promo-banner">🎉 <b>베타 기간 안내 (~2027.02.28까지)</b><br>친구 1명 소개 가입당 1주(7일) 무제한 무료 · 총 5명 가능!<br><b>5명 이상 소개 시 2월 말까지 100% 무료!</b></div>
     <div class="event-banner">🏆 <b>특별 오픈 이벤트 (~2027.02.28)</b>: 실제 가입 친구 10명 이상 소개한 분 중 최다 추천 상위 10명에게 <b>1년 무제한 무료 이용권</b> 증정!</div>
     <div class="member-plan">
       <div class="member-plan-top"><span class="member-price">베타 무료 체험</span><span style="font-size:12px;font-weight:700;color:#92400e;">~2027.02.28까지</span></div>
@@ -2466,13 +2466,13 @@ function openMembership() {
     </div>
     <div class="member-benefit">
       <div>🎁 <b>베타 친구 소개 혜택</b></div>
-      <div style="margin-top:4px;">친구 <b>1명 소개 가입당 1주(7일) 무제한 무료</b> (총 8명 가능) → <b>8명 이상 소개 시 2월 말까지 100% 무료!</b></div>
+      <div style="margin-top:4px;">친구 <b>1명 소개 가입당 1주(7일) 무제한 무료</b> (총 5명 가능) → <b>5명 이상 소개 시 2월 말까지 100% 무료!</b></div>
     </div>
     ${referralProgressHtml(refCount)}
     <div class="member-status">
       <div>내 이용 상태: ${statusLine}</div>
       <div>내 추천 코드: <b style="font-family:'JetBrains Mono',monospace;">${escapeHtml(code)}</b></div>
-      <div>${AUTH.profile ? "서버 집계" : "테스트 초대 기록"}: <b>${refCount}${AUTH.profile ? "명" : "건"}</b> · 확보 무료 이용: <b>${refCount >= 8 ? "2월 말까지 100% 무료" : `${Math.min(refCount, 8)}/8주 (${Math.min(refCount, 8) * 7}일)`}</b>${refCount >= 8 ? " · 🎉 달성!" : ""}</div>
+      <div>${AUTH.profile ? "서버 집계" : "테스트 초대 기록"}: <b>${refCount}${AUTH.profile ? "명" : "건"}</b> · 확보 무료 이용: <b>${refCount >= 5 ? "2월 말까지 100% 무료" : `${Math.min(refCount, 5)}/5주 (${Math.min(refCount, 5) * 7}일)`}</b>${refCount >= 5 ? " · 🎉 달성!" : ""}</div>
       ${AUTH.profile ? `<div>로그인: <b>${escapeHtml(AUTH.profile.nickname || "회원")}</b>${AUTH.profile.is_admin ? ' <span class="adm-badge">관리자</span>' : ""}</div>` : ""}
       ${!SUPABASE_ENABLED ? `<div style="margin-top:4px;color:var(--ink-sub);">🔑 Supabase 주소·키를 채우면 카카오 로그인으로 서버에 저장됩니다.</div>` : ""}
       ${SUPABASE_ENABLED && !AUTH.user ? `<div style="margin-top:4px;">🔑 <b>카카오 로그인</b>하면 이용권·친구 소개 실적이 서버에 저장돼요.${PENDING_REF ? ` 🎁 초대 코드 <b>${escapeHtml(PENDING_REF)}</b> 자동 등록 대기 중` : ""}</div>` : ""}
@@ -2571,9 +2571,9 @@ function updateInviteStatus() {
   const ref = loadReferral();
   const serverRef = AUTH.profile && AUTH.summary && AUTH.summary.referral_count != null ? Number(AUTH.summary.referral_count) : null;
   const count = serverRef != null ? serverRef : (ref.invites || 0);
-  const weeks = Math.min(count, 8);
+  const weeks = Math.min(count, 5);
   const line = document.getElementById("inviteStatusLine");
-  if (line) line.innerHTML = `${serverRef != null ? "서버 집계" : "테스트 초대 현황"}: <b>${count}${serverRef != null ? "명" : "건"}</b> · 확보 무료 이용 <b>${count >= 8 ? "2월 말까지 100% 무료" : `${weeks}주`}</b>${count >= 8 ? " · 🎉 달성!" : ""}`;
+  if (line) line.innerHTML = `${serverRef != null ? "서버 집계" : "테스트 초대 현황"}: <b>${count}${serverRef != null ? "명" : "건"}</b> · 확보 무료 이용 <b>${count >= 5 ? "2월 말까지 100% 무료" : `${weeks}주`}</b>${count >= 5 ? " · 🎉 달성!" : ""}`;
   const progress = document.getElementById("inviteProgress");
   if (progress) progress.innerHTML = referralProgressHtml(count);
   const code = document.getElementById("inviteCodeLine");
@@ -2588,8 +2588,8 @@ function recordInvite() {
   saveReferral(ref);
   updateInviteStatus();
   if (document.getElementById("memberModal").style.display === "flex") openMembership();
-  const weeks = Math.min(ref.invites, 4);
-  showToast(ref.invites >= 4 ? "🎉 친구 4명 달성! 첫 달(4주) 전부 무료!" : `테스트 초대 ${ref.invites}건 · 무료 ${weeks}주 확보`);
+  const weeks = Math.min(ref.invites, 5);
+  showToast(ref.invites >= 5 ? "🎉 친구 5명 달성! 2월 말까지 100% 무료!" : `테스트 초대 ${ref.invites}건 · 무료 ${weeks}주 확보`);
 }
 
 function inviteTextValue() {
