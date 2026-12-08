@@ -15,7 +15,7 @@
 --                   reject_deposit_request, lotto_admin_stats,
 --                   lotto_my_summary, lotto_ensure_profile, grant_membership
 --    5) 프로모션  : ~2027-02-28 까지 실제 가입 1명당 추천인 7일 무제한 적립
---                   (4명 = 28일 = 첫 달 무료, 기존 규칙 그대로)
+--                   (5명 이상 소개 시 2027-02-28 23:59:59 까지 100% 무료)
 --
 --  실행 뒤 할 일
 --    · Project Settings > API 에서 URL · anon(또는 publishable) 키를 config.js 에 넣기
@@ -343,7 +343,7 @@ grant execute on function public.lotto_set_nickname(text) to authenticated;
 --   · 이미 추천인이 있으면 다시 적립하지 않습니다 (한 사람 한 번).
 --   · 자기 코드는 등록되지 않습니다.
 --   · 2027-02-28 까지: 추천인 이용권을 (지금 또는 기존 만료일 중 늦은 시각) + 7일.
---   · 4명 = 28일 = 첫 달 무료 (기존 프로모션 그대로).
+--   · 친구 5명 이상 소개되면 추천인 이용권을 2027-02-28 23:59:59 까지로 연장.
 create or replace function public.register_referral(ref_code text)
 returns jsonb
 language plpgsql
@@ -405,7 +405,7 @@ begin
       v_ref_cnt int;
     begin
       select count(*)::int into v_ref_cnt from public.lotto_profiles where referred_by = v_ref.id;
-      if v_ref_cnt >= 8 then
+      if v_ref_cnt >= 5 then
         update public.lotto_profiles
            set membership_until = greatest(coalesce(membership_until, v_now), v_now, timestamptz '2027-02-28 23:59:59+09')
          where id = v_ref.id;
