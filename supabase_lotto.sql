@@ -660,3 +660,11 @@ create policy "lotto proofs owner delete" on storage.objects
 
 -- 확인용 (관리자 지정 뒤 실행하면 1명 이상이 나옵니다)
 -- select nickname, email, referral_code, is_admin, membership_until from public.lotto_profiles order by created_at;
+
+-- ============================================================================
+--  9. (선택) 기존 회원 추천코드를 5자리로 다시 만들기
+--     · 5자리 규칙(A1234) 적용 전에 가입한 회원만 해당됩니다. 지금은 1명 정도입니다.
+--     · 아래 한 줄을 주석 해제하고 Run 하면 모든 기존 회원 코드가 5자리로 바뀝니다.
+--     · 바뀐 뒤에는 그 회원이 예전에 보낸 초대 링크(?ref=옛코드)는 동작하지 않습니다.
+-- ============================================================================
+-- update public.lotto_profiles set referral_code = public.lotto_gen_code();
