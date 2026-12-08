@@ -1595,6 +1595,52 @@
   }
   .adm-recent { font-size: 11.5px; color: var(--ink-sub); line-height: 1.75; }
   .adm-recent b { color: var(--ink); }
+  .adm-search { display: flex; gap: 7px; margin-bottom: 9px; }
+  .adm-search input {
+    flex: 1;
+    min-width: 0;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 9px 11px;
+    font-family: inherit;
+    font-size: 12.5px;
+    background: var(--surface-2);
+    color: var(--ink);
+  }
+  .adm-members { display: flex; flex-direction: column; gap: 8px; }
+  .adm-member {
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 9px 11px;
+  }
+  .adm-member-name {
+    font-size: 13px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+  .adm-member-meta { font-size: 11px; color: var(--ink-sub); line-height: 1.55; margin-top: 2px; word-break: break-all; }
+  .adm-member-state { font-size: 11.5px; font-weight: 800; margin-top: 3px; }
+  .adm-member-state.on { color: #0f766e; }
+  .adm-member-state.off { color: var(--ink-sub); }
+  .adm-member-actions { display: flex; gap: 6px; margin-top: 7px; flex-wrap: wrap; }
+  .adm-mini {
+    background: var(--surface-2);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    padding: 6px 9px;
+    font-family: inherit;
+    font-weight: 700;
+    font-size: 11.5px;
+    cursor: pointer;
+  }
+  .adm-mini:disabled { opacity: 0.55; }
+  .adm-mini.life { background: linear-gradient(135deg, #f59e0b, #d97706); color: #fff; border-color: #d97706; }
+  .adm-mini.adm { background: linear-gradient(135deg, #7c3aed, #6d28d9); color: #fff; border-color: #6d28d9; }
+  .adm-mini.warn { color: var(--accent); }
 
   /* ===== 입금확인 ===== */
   .dep-plan {
@@ -2393,6 +2439,22 @@ function inviteUrl() {
   return `${base}?ref=${currentRefCode()}`;
 }
 
+const LIFETIME_YEAR = 2099;
+
+/* 관리자(is_admin) 계정과 평생 무료 이용권은 만료일과 상관없이 무제한입니다. */
+function isAdminAccount() {
+  return !!(AUTH.profile && AUTH.profile.is_admin);
+}
+function isLifetimeUntil(until) {
+  if (!until) return false;
+  if (String(until).toLowerCase() === "infinity") return true;
+  const d = new Date(until);
+  return !isNaN(d.getTime()) && d.getFullYear() >= LIFETIME_YEAR;
+}
+function lifetimeLabel(isAdmin) {
+  return isAdmin ? "♾️ 평생 무료 (관리자)" : "♾️ 평생 무료";
+}
+
 function membershipState() {
   let m = null;
   try { m = JSON.parse(localStorage.getItem(LS_MEMBER) || "null"); } catch {}
@@ -2403,13 +2465,26 @@ function membershipState() {
   const monthFree = invites >= 5;
   const today = new Date();
   today.setHours(0, 0, 0, 0);
+  /* 관리자 계정은 친구 초대 수·만료일과 무관하게 언제나 평생 무제한입니다. */
+  if (isAdminAccount()) {
+    return { plan: "lifetime", until: "", active: true, lifetime: true, admin: true, refWeeks, refDays, monthFree, invites, code: ref.code };
+  }
+  /* 관리자가 지정한 무료 이용권(서버 membership_until)도 함께 봅니다. */
+  const serverUntil = AUTH.profile && AUTH.profile.membership_until;
+  if (isLifetimeUntil(serverUntil)) {
+    return { plan: "lifetime", until: serverUntil, active: true, lifetime: true, admin: false, refWeeks, refDays, monthFree, invites, code: ref.code };
+  }
   let active = false;
   let until = "";
   if (m && m.until) {
     until = m.until;
     active = new Date(`${m.until}T23:59:59`) >= today;
   }
-  return { plan: (m && m.plan) || "", until, active, refWeeks, refDays, monthFree, invites, code: ref.code };
+  if (!active && serverUntil) {
+    const left = daysLeft(serverUntil);
+    if (left != null && left >= 0) { until = serverUntil; active = true; }
+  }
+  return { plan: (m && m.plan) || (serverUntil ? "server" : ""), until, active, lifetime: false, admin: false, refWeeks, refDays, monthFree, invites, code: ref.code };
 }
 
 function referralProgressHtml(count) {
@@ -2444,15 +2519,23 @@ function openMembership() {
   const st = membershipState();
   const serverRef = AUTH.profile && AUTH.summary && AUTH.summary.referral_count != null ? Number(AUTH.summary.referral_count) : null;
   const refCount = serverRef != null ? serverRef : st.invites;
-  const statusLine = AUTH.profile
-    ? serverMemberLine()
-    : (st.active
-      ? `✅ <b>이용 중</b> · ${st.until}까지 (${st.plan === "monthly" ? "정기 이용권" : "무료 체험"})`
-      : (st.refWeeks > 0
-        ? `🎁 친구소개로 무료 <b>${st.refWeeks}주</b> 확보 · 아래 🎫 무료 체험을 누르면 시작돼요`
-        : `아직 이용 전 · 아래 <b>🎫 무료 체험</b>이나 친구소개로 시작할 수 있어요`));
+  const statusLine = st.admin
+    ? "♾️ <b>관리자 · 평생 무료</b> · 만료 없음 — 모든 기능 무제한"
+    : (st.lifetime
+      ? "♾️ <b>평생 무료</b> · 만료 없음 — 모든 기능 무제한"
+      : (AUTH.profile
+        ? serverMemberLine()
+        : (st.active
+          ? `✅ <b>이용 중</b> · ${st.until}까지 (${st.plan === "monthly" ? "정기 이용권" : "무료 체험"})`
+          : (st.refWeeks > 0
+            ? `🎁 친구소개로 무료 <b>${st.refWeeks}주</b> 확보 · 아래 🎫 무료 체험을 누르면 시작돼요`
+            : `아직 이용 전 · 아래 <b>🎫 무료 체험</b>이나 친구소개로 시작할 수 있어요`))));
   const code = AUTH.profile ? (AUTH.profile.referral_code || st.code) : st.code;
+  const lifetimeStrip = st.admin
+    ? `<div class="promo-banner" style="background:#ede9fe;border-color:#c4b5fd;color:#4c1d95;">♾️ <b>관리자 · 평생 무료</b><br>이 계정은 만료일·친구 소개 수와 상관없이 모든 기능을 무제한으로 씁니다.</div>`
+    : (st.lifetime ? `<div class="promo-banner" style="background:#ecfdf5;border-color:#6ee7b7;color:#065f46;">♾️ <b>평생 무료 이용권</b><br>관리자가 지정한 평생 무료 계정이에요. 만료 없이 모든 기능을 무제한으로 씁니다.</div>` : "");
   document.getElementById("memberModalBody").innerHTML = `
+    ${lifetimeStrip}
     <div class="promo-banner">🎉 <b>베타 기간 안내 (~2027.02.28까지)</b><br>친구 1명 소개 가입당 1주(7일) 무제한 무료 · 총 5명 가능!<br><b>5명 이상 소개 시 2월 말까지 100% 무료!</b></div>
     <div class="event-banner">🏆 <b>특별 오픈 이벤트 (~2027.02.28)</b>: 실제 가입 친구 10명 이상 소개한 분 중 최다 추천 상위 10명에게 <b>1년 무제한 무료 이용권</b> 증정!</div>
     <div class="member-plan">
@@ -2472,14 +2555,14 @@ function openMembership() {
     <div class="member-status">
       <div>내 이용 상태: ${statusLine}</div>
       <div>내 추천 코드: <b style="font-family:'JetBrains Mono',monospace;">${escapeHtml(code)}</b></div>
-      <div>${AUTH.profile ? "서버 집계" : "테스트 초대 기록"}: <b>${refCount}${AUTH.profile ? "명" : "건"}</b> · 확보 무료 이용: <b>${refCount >= 5 ? "2월 말까지 100% 무료" : `${Math.min(refCount, 5)}/5주 (${Math.min(refCount, 5) * 7}일)`}</b>${refCount >= 5 ? " · 🎉 달성!" : ""}</div>
+      <div>${AUTH.profile ? "서버 집계" : "테스트 초대 기록"}: <b>${refCount}${AUTH.profile ? "명" : "건"}</b> · 확보 무료 이용: <b>${refCount >= 5 ? "2월 말까지 100% 무료" : `${Math.min(refCount, 5)}/5주 (${Math.min(refCount, 5) * 7}일)`}</b>${refCount >= 5 ? " · 🎉 달성!" : ""}${(st.admin || st.lifetime) ? ` · <b>${st.admin ? "평생 무료 (관리자)" : "평생 무료"}</b>` : ""}</div>
       ${AUTH.profile ? `<div>로그인: <b>${escapeHtml(AUTH.profile.nickname || "회원")}</b>${AUTH.profile.is_admin ? ' <span class="adm-badge">관리자</span>' : ""}</div>` : ""}
       ${!SUPABASE_ENABLED ? `<div style="margin-top:4px;color:var(--ink-sub);">🔑 Supabase 주소·키를 채우면 카카오 로그인으로 서버에 저장됩니다.</div>` : ""}
       ${SUPABASE_ENABLED && !AUTH.user ? `<div style="margin-top:4px;">🔑 <b>카카오 로그인</b>하면 이용권·친구 소개 실적이 서버에 저장돼요.${PENDING_REF ? ` 🎁 초대 코드 <b>${escapeHtml(PENDING_REF)}</b> 자동 등록 대기 중` : ""}</div>` : ""}
     </div>
     <div class="member-actions">
       <button type="button" class="btn-primary" onclick="openInvite()">🎁 친구소개 보내기</button>
-      <button type="button" class="btn-sec" onclick="startTrial()">🎫 무료 체험 7일 시작 (테스트)</button>
+      ${(st.admin || st.lifetime) ? `<button type="button" class="btn-sec" disabled>♾️ 평생 무료 — 체험 시작 필요 없음</button>` : `<button type="button" class="btn-sec" onclick="startTrial()">🎫 무료 체험 7일 시작 (테스트)</button>`}
       ${AUTH.profile && AUTH.profile.is_admin ? `<button type="button" class="btn-sec" onclick="openAdmin()">🛡️ 관리자 탭 열기</button>` : ""}
       ${AUTH.user ? `<button type="button" class="btn-sec" onclick="backupSavedToServer()">☁️ 저장번호 서버 백업</button>` : ""}
       ${AUTH.user ? `<button type="button" class="btn-sec" onclick="restoreSavedFromServer()">⬇️ 서버 백업 가져오기</button>` : ""}
@@ -2541,6 +2624,10 @@ document.addEventListener("keydown", e => {
 });
 
 function startTrial() {
+  if (isAdminAccount() || isLifetimeUntil(AUTH.profile && AUTH.profile.membership_until)) {
+    showToast("♾️ 이미 평생 무료로 이용 중이에요.");
+    return;
+  }
   const d = new Date();
   d.setDate(d.getDate() + 7);
   const until = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -2665,7 +2752,7 @@ const MIME_BY_EXT = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", w
 
 let SB = null;
 let AUTH = { user: null, profile: null, summary: null, ready: !SUPABASE_ENABLED, error: "" };
-let ADMIN_VIEW = { stats: null, pending: [], recent: [], error: "" };
+let ADMIN_VIEW = { stats: null, pending: [], recent: [], members: [], membersError: "", memberQuery: "", error: "" };
 let PENDING_REF = "";
 let REF_BUSY = false;
 let ACCT_LOADING = null;
@@ -2705,6 +2792,9 @@ function daysLeft(ts) {
 function sbErrorMessage(e) {
   const msg = String((e && (e.message || e.error_description || e.msg || e.details)) || e || "");
   if (/not_admin/.test(msg)) return "관리자만 할 수 있는 작업이에요.";
+  if (/cannot_demote_self/.test(msg)) return "내 관리자 권한은 스스로 해제할 수 없어요. 다른 관리자에게 부탁해 주세요.";
+  if (/user_not_found/.test(msg)) return "그 회원을 찾지 못했어요. 새로고침해 주세요.";
+  if (/Could not find the function|schema cache/i.test(msg)) return "관리자 기능(SQL)이 아직 서버에 없어요. supabase_lotto.sql 을 다시 실행해 주세요.";
   if (/request_not_pending/.test(msg)) return "이미 처리된 신청이에요. 새로고침해 주세요.";
   if (/auth_required|JWT|session/i.test(msg)) return "로그인이 만료됐어요. 다시 로그인해 주세요.";
   if (/duplicate|already exists/i.test(msg)) return "이미 등록된 기록이에요.";
@@ -2938,6 +3028,8 @@ async function logoutKakao() {
 function serverMemberLine() {
   const p = AUTH.profile;
   if (!p) return "🎫 이용권 확인 중…";
+  if (p.is_admin) return lifetimeLabel(true);
+  if (isLifetimeUntil(p.membership_until)) return lifetimeLabel(false);
   if (!p.membership_until) return "🎫 아직 이용권이 없어요 — 친구소개로 무료 무제한을 시작할 수 있어요";
   const left = daysLeft(p.membership_until);
   const until = displayDate(p.membership_until);
@@ -3184,15 +3276,21 @@ async function refreshAdmin() {
   box.innerHTML = `<div class="adm-note">관리자 자료를 불러오는 중…</div>`;
   try {
     const sb = await getSB();
-    const [statsRes, depRes] = await Promise.all([
+    const [statsRes, depRes, memRes] = await Promise.all([
       sb.rpc("lotto_admin_stats"),
       sb.from("lotto_deposit_requests")
         .select("id,user_id,depositor_name,amount,status,proof_path,memo,created_at,reviewed_at")
         .order("created_at", { ascending: false })
-        .limit(80)
+        .limit(80),
+      sb.from("lotto_profiles")
+        .select("id,nickname,email,referral_code,is_admin,membership_until,created_at")
+        .order("created_at", { ascending: false })
+        .limit(300)
     ]);
     if (statsRes.error) throw statsRes.error;
     if (depRes.error) throw depRes.error;
+    ADMIN_VIEW.members = (!memRes.error && Array.isArray(memRes.data)) ? memRes.data : [];
+    ADMIN_VIEW.membersError = memRes.error ? sbErrorMessage(memRes.error) : "";
     const rows = depRes.data || [];
     const pending = rows.filter(r => r.status === "pending");
     const recent = rows.filter(r => r.status !== "pending").slice(0, 12);
@@ -3259,6 +3357,19 @@ function renderAdminPanel() {
       <div class="adm-box"><div class="k">대기 입금확인</div><div class="v">${n(pending.length)}</div></div>
     </div>
     <div class="adm-card">
+      <h4>👥 회원 관리 <span style="font-weight:500;font-size:11px;color:var(--ink-sub);">관리자 지정 · 무료 이용권 부여</span></h4>
+      <div class="adm-search">
+        <input id="admMemberSearch" type="search" placeholder="닉네임 · 추천코드 · 이메일로 찾기" value="${escapeHtml(ADMIN_VIEW.memberQuery || "")}" oninput="filterAdminMembers(this.value)" />
+        <button type="button" class="chip" onclick="refreshAdmin()">🔄</button>
+      </div>
+      ${ADMIN_VIEW.membersError
+        ? `<div class="adm-note">회원 목록을 불러오지 못했어요: ${escapeHtml(ADMIN_VIEW.membersError)}</div>`
+        : `<div id="admMemberList" class="adm-members">${adminMemberListHtml()}</div>`}
+      <div style="margin-top:9px;font-size:11px;color:var(--ink-sub);line-height:1.65;">
+        🛡️ 관리자로 지정하거나 ♾️ 평생 무료를 주면 그 회원은 만료일과 상관없이 모든 기능을 무제한으로 씁니다. 최근 가입 300명까지 보입니다.
+      </div>
+    </div>
+    <div class="adm-card">
       <h4>🏆 추천인 TOP 10 <span style="font-weight:500;font-size:11px;color:var(--ink-sub);">실제 가입 수 기준</span></h4>
       ${top.length ? top.map((r, i) => `
         <div class="adm-rank">
@@ -3279,6 +3390,105 @@ function renderAdminPanel() {
       ${recent.length ? `<div class="adm-recent">${recent.map(r => `· ${escapeHtml(r.depositor_name || "")} · ${n(r.amount)}원 · <b>${depStatusLabel(r.status)}</b> · ${displayDate(r.reviewed_at || r.created_at)}`).join("<br>")}</div>` : `<div class="dep-empty">처리 내역이 아직 없어요.</div>`}
     </div>
   `;
+}
+
+function adminMemberCard(m) {
+  const id = escapeHtml(m.id);
+  const isSelf = !!(AUTH.user && AUTH.user.id === m.id);
+  const nick = escapeHtml(m.nickname || "회원");
+  const code = m.referral_code ? escapeHtml(m.referral_code) : "";
+  const lifetime = isLifetimeUntil(m.membership_until);
+  const left = m.membership_until ? daysLeft(m.membership_until) : null;
+  const stateHtml = m.is_admin
+    ? `<div class="adm-member-state on">♾️ 관리자 · 평생 무료</div>`
+    : (lifetime
+      ? `<div class="adm-member-state on">♾️ 평생 무료 (지정)</div>`
+      : (left != null && left >= 0
+        ? `<div class="adm-member-state on">✅ 이용 중 · ~${displayDate(m.membership_until)}${left === 0 ? " (오늘까지)" : ` (D-${left})`}</div>`
+        : `<div class="adm-member-state off">🎫 이용권 없음</div>`));
+  const adminBtn = m.is_admin
+    ? (isSelf
+      ? `<span style="font-size:11px;color:var(--ink-sub);align-self:center;">내 계정</span>`
+      : `<button type="button" class="adm-mini warn" data-admoff="${id}" onclick="adminSetAdmin(this.dataset.admoff,false)">관리자 해제</button>`)
+    : `<button type="button" class="adm-mini adm" data-admon="${id}" onclick="adminSetAdmin(this.dataset.admon,true)">🛡️ 관리자 지정</button>`;
+  const revokeBtn = (!m.is_admin && m.membership_until)
+    ? `<button type="button" class="adm-mini warn" data-revoke="${id}" onclick="adminGrant(this.dataset.revoke,-1)">이용권 해제</button>`
+    : "";
+  return `<div class="adm-member">
+    <div class="adm-member-name">${nick}${m.is_admin ? ' <span class="adm-badge">관리자</span>' : ""}${code ? ` <span style="font-weight:600;font-size:11px;color:var(--ink-sub);font-family:'JetBrains Mono',monospace;">${code}</span>` : ""}</div>
+    <div class="adm-member-meta">${m.email ? `${escapeHtml(m.email)} · ` : ""}가입 ${displayDate(m.created_at) || "-"}</div>
+    ${stateHtml}
+    <div class="adm-member-actions">
+      ${adminBtn}
+      <button type="button" class="adm-mini life" data-lifetime="${id}" onclick="adminGrant(this.dataset.lifetime,0)">♾️ 평생 무료</button>
+      <button type="button" class="adm-mini" data-grant1y="${id}" onclick="adminGrant(this.dataset.grant1y,365)">1년</button>
+      <button type="button" class="adm-mini" data-grant30="${id}" onclick="adminGrant(this.dataset.grant30,30)">30일</button>
+      ${revokeBtn}
+    </div>
+  </div>`;
+}
+
+function adminMemberListHtml() {
+  const all = ADMIN_VIEW.members || [];
+  const q = String(ADMIN_VIEW.memberQuery || "").trim().toLowerCase();
+  const rows = q
+    ? all.filter(m => [m.nickname, m.email, m.referral_code].some(v => String(v || "").toLowerCase().includes(q)))
+    : all;
+  if (!rows.length) {
+    return `<div class="dep-empty">${all.length ? "찾는 회원이 없어요." : "아직 가입한 회원이 없어요."}</div>`;
+  }
+  return rows.map(adminMemberCard).join("");
+}
+
+function filterAdminMembers(v) {
+  ADMIN_VIEW.memberQuery = v || "";
+  const box = document.getElementById("admMemberList");
+  if (box) box.innerHTML = adminMemberListHtml();
+}
+
+async function adminSetAdmin(userId, makeAdmin) {
+  if (!isAdminAccount()) { showToast("관리자 계정에서만 할 수 있어요."); return; }
+  const who = (ADMIN_VIEW.members || []).find(m => m.id === userId);
+  const name = (who && (who.nickname || who.email)) || "이 회원";
+  const ok = window.confirm(makeAdmin
+    ? `${name} 님을 관리자로 지정할까요?\n관리자는 관리자 탭과 ♾️ 평생 무료를 함께 받습니다.`
+    : `${name} 님의 관리자 권한을 해제할까요?`);
+  if (!ok) return;
+  const btn = document.querySelector(`[data-admon="${userId}"],[data-admoff="${userId}"]`);
+  if (btn) { btn.disabled = true; btn.textContent = "처리 중…"; }
+  try {
+    const sb = await getSB();
+    const { error } = await sb.rpc("lotto_admin_set_admin", { target_user: userId, make_admin: !!makeAdmin });
+    if (error) throw error;
+    showToast(makeAdmin ? "🛡️ 관리자로 지정했어요 — ♾️ 평생 무료가 함께 적용됩니다." : "관리자 권한을 해제했어요.");
+    await refreshAdmin();
+    await refreshAccount();
+  } catch (e) {
+    showToast("바꾸지 못했어요: " + sbErrorMessage(e));
+    if (btn) { btn.disabled = false; btn.textContent = makeAdmin ? "🛡️ 관리자 지정" : "관리자 해제"; }
+  }
+}
+
+async function adminGrant(userId, days) {
+  if (!isAdminAccount()) { showToast("관리자 계정에서만 할 수 있어요."); return; }
+  const who = (ADMIN_VIEW.members || []).find(m => m.id === userId);
+  const name = (who && (who.nickname || who.email)) || "이 회원";
+  const what = days === 0 ? "♾️ 평생 무료" : (days < 0 ? "이용권 해제" : `${days}일 무료 이용권`);
+  const ok = window.confirm(`${name} 님에게 ${what}를 적용할까요?`);
+  if (!ok) return;
+  const btn = document.querySelector(`[data-lifetime="${userId}"],[data-grant1y="${userId}"],[data-grant30="${userId}"],[data-revoke="${userId}"]`);
+  if (btn) { btn.disabled = true; btn.textContent = "처리 중…"; }
+  try {
+    const sb = await getSB();
+    const { error } = await sb.rpc("lotto_admin_grant", { target_user: userId, days });
+    if (error) throw error;
+    showToast(days === 0 ? "♾️ 평생 무료를 적용했어요." : (days < 0 ? "이용권을 해제했어요." : `✅ ${days}일 무료 이용권을 적용했어요.`));
+    await refreshAdmin();
+    await refreshAccount();
+  } catch (e) {
+    showToast("적용하지 못했어요: " + sbErrorMessage(e));
+    await refreshAdmin();
+  }
 }
 
 async function approveDeposit(id) {
