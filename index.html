@@ -2335,9 +2335,13 @@ function isValidPhone(digits) {
   return /^01[016789]\d{7,8}$/.test(normalizePhone(digits));
 }
 
+// 받는 사람이 있으면 sms:01012345678?body=..., 없으면 sms:?body=...
+// 아이폰은 받는 사람과 본문 사이를 &body= 로 연결해야 문자가 열립니다(초대 문자와 같은 규칙).
 function buildSmsHref(body) {
   const d = storedPhone();
-  return `sms:${d}?body=${encodeURIComponent(body || "")}`;
+  const enc = encodeURIComponent(body || "");
+  if (!d) return `sms:?body=${enc}`;
+  return isIosDevice() ? `sms:${d}&body=${enc}` : `sms:${d}?body=${enc}`;
 }
 
 function syncPhoneInputs() {
@@ -2511,16 +2515,15 @@ function referralProgressHtml(count) {
 
 function buildInviteMessage() {
   const code = currentRefCode();
+  // 아이폰·통신사 스팸 필터에 걸리지 않도록 광고성 표현(무료·이벤트·혜택·증정·로또·당첨)과
+  // 장식 이모지를 넣지 않고, 지인이 편하게 건네는 담백한 문구로만 씁니다.
   return [
-    "[로또 동행수 100]",
-    `1~${STATS.latest.r}회 역대 당첨 데이터로 동행수·이월수를 분석해 100게임을 뽑아 주는 로또 번호 웹이에요.`,
+    "제가 최근에 쓰고 있는 번호 기록 페이지예요.",
+    "지난 회차 흐름을 정리해서 같이 볼 수 있게 만들어졌어요.",
+    "한번 구경해 보세요.",
     "",
-    "💎 지금은 베타 기간이라 무료로 시작할 수 있어요.",
-    "🎁 베타 혜택(~2027.02.28까지): 친구 1명 소개 가입당 1주(7일) 무제한 무료 · 총 5명 가능! 5명 이상 소개 시 2월 말까지 100% 무료!",
-    "🏆 특별 오픈 이벤트(~2027.02.28): 실제 가입 친구 10명 이상 소개한 분 중 최다 추천 상위 10명에게 1년 무제한 무료 이용권 증정!",
-    "",
-    `👉 여기서 시작하기: ${inviteUrl()}`,
-    `내 추천 코드: ${code}`
+    inviteUrl(),
+    `(추천 코드: ${code})`
   ].join("\n");
 }
 
@@ -3628,7 +3631,7 @@ async function shareInvite() {
   const text = inviteTextValue();
   if (navigator.share) {
     try {
-      await navigator.share({ title: "로또 동행수 100 친구소개", text });
+      await navigator.share({ title: "번호 기록 페이지", text });
       recordInvite();
       return;
     } catch (e) {
