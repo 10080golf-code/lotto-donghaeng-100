@@ -3379,14 +3379,14 @@ function renderAdminPanel() {
       <button type="button" class="chip" onclick="refreshAdmin()">🔄 새로고침</button>
     </div>
     <div class="adm-grid">
-      <div class="adm-box"><div class="k">전체 회원</div><div class="v">${n(totalMembers)}</div></div>
+      <div class="adm-box"><div class="k">전체 회원</div><div class="v">${totalMembers == null ? "—" : n(totalMembers)}</div></div>
       <div class="adm-box"><div class="k">오늘 가입</div><div class="v">${todayMembers == null ? "—" : n(todayMembers)}</div></div>
       <div class="adm-box"><div class="k">최근 7일 신규</div><div class="v">${n(s.new_7d)}</div></div>
       <div class="adm-box"><div class="k">이용 중 회원</div><div class="v">${n(s.active_members)}</div></div>
       <div class="adm-box"><div class="k">대기 입금확인</div><div class="v">${n(pending.length)}</div></div>
     </div>
     <div class="adm-card">
-      <h4>👥 회원 관리 <span class="adm-count-badge">👥 전체 회원 ${n(totalMembers)}명</span> <span style="font-weight:500;font-size:11px;color:var(--ink-sub);">관리자 지정 · 무료 이용권 부여</span></h4>
+      <h4>👥 회원 관리 <span class="adm-count-badge">👥 전체 회원 ${totalMembers == null ? "—" : n(totalMembers) + "명"}</span> <span style="font-weight:500;font-size:11px;color:var(--ink-sub);">관리자 지정 · 무료 이용권 부여</span></h4>
       <div class="adm-count-line">${todayMembers == null ? "" : `오늘 가입 <b>${n(todayMembers)}</b>명 · `}목록은 최근 가입 <b>${n((ADMIN_VIEW.members || []).length)}</b>명까지 보입니다</div>
       <div class="adm-search">
         <input id="admMemberSearch" type="search" placeholder="닉네임 · 추천코드 · 이메일로 찾기" value="${escapeHtml(ADMIN_VIEW.memberQuery || "")}" oninput="filterAdminMembers(this.value)" />
