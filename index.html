@@ -1534,6 +1534,15 @@
     padding: 12px 13px;
   }
   .adm-card h4 { margin: 0 0 8px; font-size: 13.5px; }
+  /* 👥 전체 회원 수 — 관리자 화면·회원 관리 상단 배지 (2026-12-08) */
+  .adm-count-badge {
+    display: inline-flex; align-items: center; gap: 3px;
+    margin-left: 6px; padding: 2px 8px; border-radius: 999px;
+    background: #f5f0ff; border: 1px solid #d9c9ff;
+    color: #5b2bbd; font-size: 11px; font-weight: 800; letter-spacing: -.2px;
+  }
+  .adm-count-line { font-size: 11.5px; color: var(--ink-sub); margin-top: -2px; }
+  .adm-count-line b { color: var(--ink); }
   .adm-rank {
     display: flex;
     align-items: center;
@@ -2752,7 +2761,7 @@ const MIME_BY_EXT = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", w
 
 let SB = null;
 let AUTH = { user: null, profile: null, summary: null, ready: !SUPABASE_ENABLED, error: "" };
-let ADMIN_VIEW = { stats: null, pending: [], recent: [], members: [], membersError: "", memberQuery: "", error: "" };
+let ADMIN_VIEW = { stats: null, counts: null, pending: [], recent: [], members: [], membersError: "", memberQuery: "", error: "" };
 let PENDING_REF = "";
 let REF_BUSY = false;
 let ACCT_LOADING = null;
@@ -3266,6 +3275,12 @@ function openAdmin() {
   switchTab("admin");
 }
 
+/* 한국 시간(KST) 오늘 0시의 UTC ISO — 「오늘 가입」을 셀 때 씁니다. */
+function kstTodayStartIso(){
+  const k = new Date(Date.now() + 9 * 3600 * 1000);
+  return new Date(Date.UTC(k.getUTCFullYear(), k.getUTCMonth(), k.getUTCDate()) - 9 * 3600 * 1000).toISOString();
+}
+
 async function refreshAdmin() {
   const box = document.getElementById("adminBody");
   if (!box) return;
@@ -3287,6 +3302,16 @@ async function refreshAdmin() {
         .order("created_at", { ascending: false })
         .limit(300)
     ]);
+    /* 👥 전체 회원 수 — 목록(최근 300명)과 상관없이 서버가 count(exact)로 정확히 셀니다.
+       RLS(lotto_profiles_read: lotto_is_admin() 이면 전체 SELECT) 덕분에 추가 SQL 없이 동작합니다. */
+    const [totalRes, todayRes] = await Promise.all([
+      sb.from("lotto_profiles").select("id", { count: "exact", head: true }),
+      sb.from("lotto_profiles").select("id", { count: "exact", head: true }).gte("created_at", kstTodayStartIso())
+    ]);
+    ADMIN_VIEW.counts = {
+      total: !totalRes.error && typeof totalRes.count === "number" ? totalRes.count : null,
+      today: !todayRes.error && typeof todayRes.count === "number" ? todayRes.count : null
+    };
     if (statsRes.error) throw statsRes.error;
     if (depRes.error) throw depRes.error;
     ADMIN_VIEW.members = (!memRes.error && Array.isArray(memRes.data)) ? memRes.data : [];
@@ -3340,6 +3365,9 @@ function renderAdminPanel() {
   const box = document.getElementById("adminBody");
   if (!box) return;
   const s = ADMIN_VIEW.stats || {};
+  const c = ADMIN_VIEW.counts || {};
+  const totalMembers = (typeof c.total === "number") ? c.total : s.total_users;
+  const todayMembers = (typeof c.today === "number") ? c.today : null;
   const pending = ADMIN_VIEW.pending || [];
   const recent = ADMIN_VIEW.recent || [];
   const n = v => Number(v || 0).toLocaleString();
@@ -3351,13 +3379,15 @@ function renderAdminPanel() {
       <button type="button" class="chip" onclick="refreshAdmin()">🔄 새로고침</button>
     </div>
     <div class="adm-grid">
-      <div class="adm-box"><div class="k">전체 회원</div><div class="v">${n(s.total_users)}</div></div>
+      <div class="adm-box"><div class="k">전체 회원</div><div class="v">${n(totalMembers)}</div></div>
+      <div class="adm-box"><div class="k">오늘 가입</div><div class="v">${todayMembers == null ? "—" : n(todayMembers)}</div></div>
       <div class="adm-box"><div class="k">최근 7일 신규</div><div class="v">${n(s.new_7d)}</div></div>
       <div class="adm-box"><div class="k">이용 중 회원</div><div class="v">${n(s.active_members)}</div></div>
       <div class="adm-box"><div class="k">대기 입금확인</div><div class="v">${n(pending.length)}</div></div>
     </div>
     <div class="adm-card">
-      <h4>👥 회원 관리 <span style="font-weight:500;font-size:11px;color:var(--ink-sub);">관리자 지정 · 무료 이용권 부여</span></h4>
+      <h4>👥 회원 관리 <span class="adm-count-badge">👥 전체 회원 ${n(totalMembers)}명</span> <span style="font-weight:500;font-size:11px;color:var(--ink-sub);">관리자 지정 · 무료 이용권 부여</span></h4>
+      <div class="adm-count-line">${todayMembers == null ? "" : `오늘 가입 <b>${n(todayMembers)}</b>명 · `}목록은 최근 가입 <b>${n((ADMIN_VIEW.members || []).length)}</b>명까지 보입니다</div>
       <div class="adm-search">
         <input id="admMemberSearch" type="search" placeholder="닉네임 · 추천코드 · 이메일로 찾기" value="${escapeHtml(ADMIN_VIEW.memberQuery || "")}" oninput="filterAdminMembers(this.value)" />
         <button type="button" class="chip" onclick="refreshAdmin()">🔄</button>
@@ -3366,7 +3396,7 @@ function renderAdminPanel() {
         ? `<div class="adm-note">회원 목록을 불러오지 못했어요: ${escapeHtml(ADMIN_VIEW.membersError)}</div>`
         : `<div id="admMemberList" class="adm-members">${adminMemberListHtml()}</div>`}
       <div style="margin-top:9px;font-size:11px;color:var(--ink-sub);line-height:1.65;">
-        🛡️ 관리자로 지정하거나 ♾️ 평생 무료를 주면 그 회원은 만료일과 상관없이 모든 기능을 무제한으로 씁니다. 최근 가입 300명까지 보입니다.
+        🛡️ 관리자로 지정하거나 ♾️ 평생 무료를 주면 그 회원은 만료일과 상관없이 모든 기능을 무제한으로 씁니다. 목록은 최근 가입 300명까지 보이고, <b>전체 회원 수는 위의 「전체 회원」 숫자</b>가 정확합니다.
       </div>
     </div>
     <div class="adm-card">
