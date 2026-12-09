@@ -1884,7 +1884,7 @@
         <input type="tel" id="phoneInputGen" inputmode="numeric" autocomplete="tel" maxlength="15" placeholder="010-1234-5678" aria-label="내 휴대폰 번호" />
         <button type="button" class="phone-save" onclick="savePhone('gen')">저장</button>
       </div>
-      <div class="phone-hint">번호를 저장해 두면 <b>📱 문자</b> 버튼 한 번에 받는 사람과 로또 번호가 채워진 문자 앱이 바로 열려요. 번호는 이 휴대폰(브라우저)에만 저장되고 서버로 보내지 않아요. 비우고 저장하면 삭제돼요.</div>
+      <div class="phone-hint">번호를 저장해 두면 <b>📱 문자</b> 버튼 한 번에 받는 사람과 로또 번호가 채워진 문자 앱이 바로 열려요. 번호는 이 휴대폰(브라우저)에만 저장되고 서버로 보내지 않아요. 비우고 저장하면 삭제돼요. <b>게임이 7개를 넘으면 7게임씩 1차·2차·3차로 나눠 보내요.</b></div>
     </div>
     <div id="topWinBoard"></div>
     <div id="webAllWinBoard"></div>
@@ -2356,6 +2356,19 @@
     <pre id="textModalBody" style="margin:0;padding:12px 14px;overflow:auto;font-family:'JetBrains Mono',monospace;font-size:12px;line-height:1.55;user-select:text;-webkit-user-select:text;white-space:pre-wrap;"></pre>
   </div>
 </div>
+<div id="smsSplitModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.55);z-index:106;padding:16px;align-items:center;justify-content:center;" onclick="if(event.target===this)closeSmsSplit()">
+  <div style="background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:16px;max-width:520px;width:100%;max-height:86vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:var(--shadow);">
+    <div style="padding:12px 14px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:8px;">
+      <strong id="smsSplitTitle" style="font-size:14px;">📱 7게임씩 나눠 보내기</strong>
+      <button type="button" class="chip" style="padding:4px 10px;" onclick="closeSmsSplit()">닫기</button>
+    </div>
+    <div id="smsSplitHint" style="padding:10px 14px 0;font-size:12px;line-height:1.55;color:var(--ink-sub);"></div>
+    <div id="smsSplitList" style="padding:10px 14px 0;overflow:auto;display:grid;gap:8px;"></div>
+    <div style="padding:10px 14px 14px;display:grid;gap:6px;">
+      <button type="button" class="chip" style="padding:8px 10px;font-size:11px;" onclick="copyAllSmsChunks()">🔗 나눈 본문 전부 복사 (카톡·메시지 붙여넣기용)</button>
+    </div>
+  </div>
+</div>
 
 <script src="config.js"></script>
 <script src="draws_data.js"></script>
@@ -2401,6 +2414,89 @@ function buildSmsHref(body) {
   return isIosDevice() ? `sms:${d}&body=${enc}` : `sms:${d}?body=${enc}`;
 }
 
+/* ---------- 문자 7게임씩 나누기 ----------
+   문자 앱은 긴 본문을 자르거나 보내지 못합니다(20게임 중 8게임까지만 들어가는 증상).
+   한 통에 SMS_CHUNK_SIZE게임까지만 넣고, 넘으면 1차·2차·3차 버튼으로 나눠 보냅니다. */
+const SMS_CHUNK_SIZE = 7;
+const LS_SMS_SENT = "lotto_sms_sent_chunks_v1";
+let SMS_SPLIT = null;
+
+function smsChunks(games) {
+  const out = [];
+  for (let i = 0; i < games.length; i += SMS_CHUNK_SIZE) {
+    out.push({
+      no: out.length + 1,
+      from: i + 1,
+      to: Math.min(i + SMS_CHUNK_SIZE, games.length),
+      games: games.slice(i, i + SMS_CHUNK_SIZE)
+    });
+  }
+  return out;
+}
+
+// 문자 본문 — 머리말은 짧게(글자 수 제한 대비), 게임은 "1: 03 11 17 25 32 41" 형식.
+function smsHeader(ctx, chunk, chunkTotal) {
+  const tag = ctx.tag ? ` ${ctx.tag}` : "";
+  if (chunkTotal > 1) return `[동행수100${tag} ${chunk.from}~${chunk.to}번]`;
+  return `[동행수100${tag} ${ctx.games.length}게임]`;
+}
+
+function buildSmsChunkText(ctx, chunk, chunkTotal) {
+  const lines = [smsHeader(ctx, chunk, chunkTotal)];
+  chunk.games.forEach((nums, i) => {
+    lines.push(`${chunk.from + i}: ${nums.map(n => String(n).padStart(2, "0")).join(" ")}`);
+  });
+  return lines.join("\n");
+}
+
+// 보낼 대상(전체 생성 · 내 저장번호에서 체크한 게임 · 보관 세트)을 같은 모양으로 모읍니다.
+function smsContext(kind, arg) {
+  if (kind === "export") {
+    if (!CURRENT_GAMES.length) return null;
+    const round = STATS ? STATS.latest.r + 1 : "";
+    return { kind, arg: 0, tag: round ? `${round}회` : "", games: CURRENT_GAMES.map(g => g.nums) };
+  }
+  if (kind === "selected") {
+    const all = loadSavedGames();
+    const idxs = [...document.querySelectorAll(".saved-pick-chk:checked")].map(el => Number(el.dataset.idx));
+    const games = idxs.map(i => all[i]).filter(Boolean).map(g => g.nums);
+    if (!games.length) return null;
+    return { kind, arg: 0, tag: "선택", games };
+  }
+  if (kind === "set") {
+    let sets = [];
+    try { sets = JSON.parse(localStorage.getItem(LS_SAVED_SETS) || "[]"); } catch {}
+    const s = sets[Number(arg)];
+    if (!s || !Array.isArray(s.games) || !s.games.length) return null;
+    return { kind, arg: Number(arg), tag: s.roundTarget ? `${s.roundTarget}회` : "저장", games: s.games.map(n => n.slice()) };
+  }
+  return null;
+}
+
+// 나눠 보낼 때 몇 통 중 어디까지 보냈는지 이 기기에만 기억합니다(서버 전송 없음).
+function smsSignature(ctx) {
+  const raw = `${ctx.kind}|${ctx.arg || 0}|${ctx.games.map(g => g.join(",")).join(";")}`;
+  let h = 5381;
+  for (let i = 0; i < raw.length; i++) h = ((h * 33) ^ raw.charCodeAt(i)) >>> 0;
+  return `${ctx.kind}${ctx.arg || 0}-${h.toString(36)}`;
+}
+
+function smsSentNos(sig) {
+  try {
+    const rec = JSON.parse(localStorage.getItem(LS_SMS_SENT) || "null");
+    if (rec && rec.sig === sig && Array.isArray(rec.sent)) return rec.sent.map(Number);
+  } catch {}
+  return [];
+}
+
+// 앵커 미리보기·길게 누르기로 열어도 1차(7게임)만 들어가도록 첫 통 본문을 넣습니다.
+function smsFirstChunkHref(kind, arg) {
+  const ctx = smsContext(kind, arg);
+  if (!ctx) return "sms:?body=";
+  const chunks = smsChunks(ctx.games);
+  return buildSmsHref(buildSmsChunkText(ctx, chunks[0], chunks.length));
+}
+
 function syncPhoneInputs() {
   const d = storedPhone();
   ["Gen", "Saved"].forEach(sfx => {
@@ -2438,7 +2534,14 @@ function savePhone(which) {
 
 function refreshSmsLinks() {
   const exportLink = document.getElementById("smsSendLink");
-  if (exportLink) exportLink.href = buildSmsHref(buildTextExport());
+  if (exportLink) {
+    const ctx = smsContext("export");
+    const chunks = ctx ? smsChunks(ctx.games) : [];
+    exportLink.href = chunks.length ? smsFirstChunkHref("export") : "sms:?body=";
+    exportLink.textContent = chunks.length > 1
+      ? `📱 문자 ${SMS_CHUNK_SIZE}게임씩 ${chunks.length}번 나눠 보내기 (${ctx.games.length}게임)`
+      : "📱 내 폰 문자로 보내기 (무료)";
+  }
   const threeLink = document.getElementById("smsThreeLink");
   if (threeLink) threeLink.href = buildSmsHref(buildThreeEndText());
   const oneLink = document.getElementById("smsOneLink");
@@ -2446,19 +2549,105 @@ function refreshSmsLinks() {
   updateSavedPickBtn();
 }
 
-function sendSms(kind, event, arg) {
-  if (event) event.preventDefault();
-  let body = "";
-  if (kind === "export") body = buildTextExport();
-  else if (kind === "three3") body = buildThreeEndText();
-  else if (kind === "one1") body = buildOneEndText();
-  else if (kind === "selected") body = buildSelectedSavedGamesText();
-  else if (kind === "set") body = buildSavedSetText(Number(arg));
-  if (!body) {
-    showToast("보낼 번호가 없어요. 먼저 번호를 뽑아 주세요.");
+// 나눠 보내기 창 — 1차·2차·3차 버튼을 순서대로 누르면 한 번에 7게임(마지막은 나머지)만 문자에 들어갑니다.
+function openSmsSplit(kind, arg) {
+  const ctx = smsContext(kind, arg);
+  if (!ctx) {
+    showToast("보낼 번호가 없어요. 먼저 번호를 뽑거나 보낼 게임을 체크해 주세요.");
     return false;
   }
-  window.location.href = buildSmsHref(body);
+  SMS_SPLIT = { ...ctx, chunks: smsChunks(ctx.games), sig: smsSignature(ctx) };
+  renderSmsSplit();
+  document.getElementById("smsSplitModal").style.display = "flex";
+  return false;
+}
+
+function closeSmsSplit() {
+  document.getElementById("smsSplitModal").style.display = "none";
+}
+
+function renderSmsSplit() {
+  if (!SMS_SPLIT) return;
+  const { chunks, sig, games } = SMS_SPLIT;
+  const sent = new Set(smsSentNos(sig));  const phone = storedPhone();
+  document.getElementById("smsSplitTitle").textContent =
+    `📱 ${games.length}게임 · ${SMS_CHUNK_SIZE}게임씩 ${chunks.length}번 나눠 보내기`;
+  document.getElementById("smsSplitHint").innerHTML =
+    `문자 앱이 긴 본문을 자르지 않도록 <b>한 통에 ${SMS_CHUNK_SIZE}게임씩</b> 나눴어요. <b>1차부터 차례로</b> 누르면 돼요. 보낸 통은 ✓로 표시돼요.<br>` +
+    (phone
+      ? `받는 사람 <b>${formatPhone(phone)}</b> (저장된 번호)`
+      : `받는 사람은 문자 앱에서 직접 고르면 돼요. 첫 화면에서 내 번호를 저장하면 자동으로 채워져요.`);
+  document.getElementById("smsSplitList").innerHTML = chunks.map(c => {
+    const done = sent.has(c.no);
+    return `
+      <div class="sms-chunk-row" data-chunk="${c.no}" style="display:grid;grid-template-columns:1fr auto;gap:6px;align-items:center;">
+        <a class="btn-sec btn-sms" href="${buildSmsHref(buildSmsChunkText(SMS_SPLIT, c, chunks.length))}" onclick="return markSmsChunkSent(${c.no})" style="display:flex;justify-content:space-between;gap:8px;text-decoration:none;padding:11px 12px;">
+          <span>📱 ${c.no}차 · ${c.from}~${c.to}번 (${c.games.length}게임)</span>
+          <span class="chunk-state" style="font-size:11px;font-weight:700;color:${done ? "var(--teal)" : "var(--ink-sub)"};">${done ? "✓ 보냄" : "보내기"}</span>
+        </a>
+        <button type="button" class="chip" style="padding:7px 10px;font-size:11px;" onclick="copySmsChunk(${c.no})">복사</button>
+      </div>`;
+  }).join("");
+}
+
+// 문자 앱으로 넘어가기 전에 "보냄" 표시를 남깁니다. 반환값 true → 앵커 기본 동작(문자 앱 열기) 유지.
+function markSmsChunkSent(no) {
+  if (!SMS_SPLIT) return true;
+  try {
+    const sig = SMS_SPLIT.sig;
+    let rec = null;
+    try { rec = JSON.parse(localStorage.getItem(LS_SMS_SENT) || "null"); } catch {}
+    if (!rec || rec.sig !== sig || !Array.isArray(rec.sent)) rec = { sig, sent: [] };
+    if (!rec.sent.map(Number).includes(Number(no))) rec.sent.push(Number(no));
+    localStorage.setItem(LS_SMS_SENT, JSON.stringify(rec));
+  } catch {}
+  const el = document.querySelector(`#smsSplitList [data-chunk="${no}"] .chunk-state`);
+  if (el) { el.textContent = "✓ 보냄"; el.style.color = "var(--teal)"; }
+  return true;
+}
+
+function smsChunkBody(no) {
+  if (!SMS_SPLIT) return "";
+  const chunk = SMS_SPLIT.chunks.find(c => c.no === Number(no));
+  if (!chunk) return "";
+  return buildSmsChunkText(SMS_SPLIT, chunk, SMS_SPLIT.chunks.length);
+}
+
+async function copySmsChunk(no) {
+  const text = smsChunkBody(no);
+  if (!text) return;
+  let ok = false;
+  try { await navigator.clipboard.writeText(text); ok = true; } catch {}
+  showToast(ok ? `${no}차 본문을 복사했어요. 문자·카톡에 붙여넣기 하세요.` : "복사가 안 돼요. 📱 버튼으로 문자 앱을 열어 주세요.");
+}
+
+async function copyAllSmsChunks() {
+  if (!SMS_SPLIT) return;
+  const text = SMS_SPLIT.chunks.map(c => buildSmsChunkText(SMS_SPLIT, c, SMS_SPLIT.chunks.length)).join("\n\n");
+  let ok = false;
+  try { await navigator.clipboard.writeText(text); ok = true; } catch {}
+  showToast(ok ? `나눈 본문 ${SMS_SPLIT.chunks.length}통을 한 번에 복사했어요.` : "복사가 안 돼요. 통별 복사 버튼을 써 주세요.");
+}
+
+function sendSms(kind, event, arg) {
+  if (event) event.preventDefault();
+  if (kind === "three3" || kind === "one1") {
+    const body = kind === "three3" ? buildThreeEndText() : buildOneEndText();
+    if (!body) {
+      showToast("보낼 번호가 없어요. 먼저 번호를 뽑아 주세요.");
+      return false;
+    }
+    window.location.href = buildSmsHref(body);
+    return false;
+  }
+  const ctx = smsContext(kind, arg);
+  if (!ctx) {
+    showToast(kind === "selected" ? "보낼 번호를 선택해 주세요." : "보낼 번호가 없어요. 먼저 번호를 뽑아 주세요.");
+    return false;
+  }
+  const chunks = smsChunks(ctx.games);
+  if (chunks.length > 1) return openSmsSplit(kind, arg);
+  window.location.href = buildSmsHref(buildSmsChunkText(ctx, chunks[0], 1));
   return false;
 }
 
@@ -4399,8 +4588,10 @@ function updateSavedPickBtn() {
     link.style.opacity = "0.6";
     return;
   }
-  link.textContent = `📱 선택한 ${cnt}게임 문자로 보내기 (무료)`;
-  link.href = buildSmsHref(buildSelectedSavedGamesText());
+  link.textContent = cnt > SMS_CHUNK_SIZE
+    ? `📱 선택한 ${cnt}게임 · ${SMS_CHUNK_SIZE}게임씩 ${Math.ceil(cnt / SMS_CHUNK_SIZE)}번 나눠 보내기`
+    : `📱 선택한 ${cnt}게임 문자로 보내기 (무료)`;
+  link.href = smsFirstChunkHref("selected");
   link.style.opacity = "1";
 }
 
@@ -4664,7 +4855,7 @@ function renderSaved() {
           <div style="font-size:11px;color:var(--ink-sub);">${s.at}</div>
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
-          <a class="chip" style="padding:5px 10px;font-size:11px;background:var(--teal-soft);color:var(--teal);text-decoration:none;" href="${buildSmsHref(buildSavedSetText(idx))}" onclick="return sendSms('set', event, ${idx})">📱 문자</a>
+          <a class="chip" style="padding:5px 10px;font-size:11px;background:var(--teal-soft);color:var(--teal);text-decoration:none;" href="${smsFirstChunkHref('set', idx)}" onclick="return sendSms('set', event, ${idx})">${s.games.length > SMS_CHUNK_SIZE ? `📱 문자 ${Math.ceil(s.games.length / SMS_CHUNK_SIZE)}통` : "📱 문자"}</a>
           <button class="chip" style="padding:5px 10px;font-size:11px;" onclick="shareSavedSet(${idx})">🔗 공유</button>
           <button class="chip" style="padding:5px 10px;font-size:11px;" onclick="openCheckForSet(${idx})">🎯 당첨확인</button>
           <button class="chip" style="padding:5px 10px;font-size:11px;" onclick="loadSavedSet(${idx})">불러오기</button>
@@ -5170,6 +5361,15 @@ renderWebAllWinBoard();
 syncPhoneInputs();
 refreshSmsLinks();
 initAccount();
+
+// 문자 앱에서 돌아오면 나눠 보내기 창의 ✓ 보냄 표시를 다시 그립니다.
+window.addEventListener("pageshow", () => {
+  const modal = document.getElementById("smsSplitModal");
+  if (SMS_SPLIT && modal && modal.style.display === "flex") renderSmsSplit();
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && SMS_SPLIT) closeSmsSplit();
+});
 
 // 정적 웹 버전은 백엔드(api/extra)가 없으므로 서버 요청을 하지 않습니다.
 // (draws_data.js 내장 데이터로만 동작 · 콘솔 오류 0건)
