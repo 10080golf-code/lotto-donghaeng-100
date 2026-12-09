@@ -1471,6 +1471,22 @@
     color: #ffffff;
   }
   .acct-btn[disabled] { opacity: 0.55; cursor: default; }
+  /* 닉네임 옆 「✏️ 수정」 — 로그인한 회원이 웹에서 직접 닉네임을 바꿉니다 */
+  .nick-edit {
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--ink-sub);
+    font-family: inherit;
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    vertical-align: middle;
+    margin-left: 4px;
+    line-height: 1.3;
+  }
+  .nick-edit:active { transform: scale(0.96); }
 
   /* ===== 관리자 탭 ===== */
   .tab-btn[data-tab="admin"] {
@@ -1526,6 +1542,38 @@
   }
   .adm-box .k { font-size: 11px; color: var(--ink-sub); line-height: 1.4; }
   .adm-box .v { font-size: 20px; font-weight: 800; color: var(--ink); margin-top: 2px; }
+  /* 「전체 회원」 요약을 누르면 회원 관리 목록으로 바로 내려갑니다(2026-12-09) */
+  .adm-box.jump {
+    display: block;
+    width: 100%;
+    text-align: left;
+    font-family: inherit;
+    cursor: pointer;
+    position: relative;
+    padding-right: 30px;
+  }
+  .adm-box.jump:active { transform: scale(0.985); }
+  .adm-box.jump .k { color: var(--teal); font-weight: 800; }
+  .adm-box.jump .jump-chev { font-size: 12px; font-weight: 800; }
+  /* 요약 바로 아래 — 같은 동작을 한 줄로도 안내합니다 */
+  .adm-jump-line {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: 100%;
+    margin-top: -2px;
+    padding: 8px 10px;
+    border: 1px dashed #99e0d8;
+    border-radius: 11px;
+    background: #f2fbf9;
+    color: var(--teal);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .adm-jump-line:active { transform: scale(0.99); }
   .adm-card {
     margin-top: 12px;
     background: var(--surface);
@@ -2244,6 +2292,15 @@
     <div id="memberModalNote" style="font-size:11px;color:var(--ink-sub);margin-top:9px;line-height:1.5;">* 결제 기능은 아직 연결 전입니다. 지금은 안내·친구소개용 화면이고, 아래 무료 체험·초대 기록은 이 휴대폰(브라우저)에만 저장됩니다.</div>
   </div>
 </div>
+<div id="nickModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.55);z-index:106;padding:16px;align-items:center;justify-content:center;" onclick="if(event.target===this)closeNickEdit()">
+  <div class="modal-card">
+    <div class="modal-head">
+      <strong style="font-size:15px;">✏️ 닉네임 수정</strong>
+      <button type="button" class="chip" style="padding:4px 10px;" onclick="closeNickEdit()">닫기</button>
+    </div>
+    <div id="nickModalBody" style="margin-top:10px;"></div>
+  </div>
+</div>
 <div id="inviteModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.55);z-index:103;padding:16px;align-items:center;justify-content:center;">
   <div class="modal-card">
     <div class="modal-head">
@@ -2568,7 +2625,7 @@ function openMembership() {
       <div>내 이용 상태: ${statusLine}</div>
       <div>내 추천 코드: <b style="font-family:'JetBrains Mono',monospace;">${escapeHtml(code)}</b></div>
       <div>${AUTH.profile ? "서버 집계" : "테스트 초대 기록"}: <b>${refCount}${AUTH.profile ? "명" : "건"}</b> · 확보 무료 이용: <b>${refCount >= 5 ? "2월 말까지 100% 무료" : `${Math.min(refCount, 5)}/5주 (${Math.min(refCount, 5) * 7}일)`}</b>${refCount >= 5 ? " · 🎉 달성!" : ""}${(st.admin || st.lifetime) ? ` · <b>${st.admin ? "평생 무료 (관리자)" : "평생 무료"}</b>` : ""}</div>
-      ${AUTH.profile ? `<div>로그인: <b>${escapeHtml(AUTH.profile.nickname || "회원")}</b>${AUTH.profile.is_admin ? ' <span class="adm-badge">관리자</span>' : ""}</div>` : ""}
+      ${AUTH.profile ? `<div>로그인: <b>${escapeHtml(AUTH.profile.nickname || "회원")}</b><button type="button" class="nick-edit" onclick="openNickEdit()" aria-label="닉네임 수정">✏️ 수정</button>${AUTH.profile.is_admin ? ' <span class="adm-badge">관리자</span>' : ""}</div>` : ""}
       ${!SUPABASE_ENABLED ? `<div style="margin-top:4px;color:var(--ink-sub);">🔑 Supabase 주소·키를 채우면 카카오 로그인으로 서버에 저장됩니다.</div>` : ""}
       ${SUPABASE_ENABLED && !AUTH.user ? `<div style="margin-top:4px;">🔑 <b>카카오 로그인</b>하면 이용권·친구 소개 실적이 서버에 저장돼요.${PENDING_REF ? ` 🎁 초대 코드 <b>${escapeHtml(PENDING_REF)}</b> 자동 등록 대기 중` : ""}</div>` : ""}
     </div>
@@ -3093,11 +3150,98 @@ function renderAccountBar() {
   const p = AUTH.profile || {};
   const meta = AUTH.user.user_metadata || {};
   const nick = p.nickname || meta.nickname || meta.name || "회원";
-  chip.innerHTML = `👤 <b>${escapeHtml(nick)}</b>${p.is_admin ? ' <span class="adm-badge">관리자</span>' : ""} · ${escapeHtml(serverMemberLine())}`;
+  chip.innerHTML = `👤 <b>${escapeHtml(nick)}</b><button type="button" class="nick-edit" onclick="openNickEdit()" aria-label="닉네임 수정" title="닉네임 수정">✏️ 수정</button>${p.is_admin ? ' <span class="adm-badge">관리자</span>' : ""} · ${escapeHtml(serverMemberLine())}`;
   actions.innerHTML = `
     <button type="button" class="acct-btn pay" onclick="openInvite()">🎁 친구소개</button>
     ${p.is_admin ? `<button type="button" class="acct-btn" onclick="openAdmin()">🛡️ 관리자</button>` : ""}
     <button type="button" class="acct-btn" onclick="logoutKakao()">로그아웃</button>`;
+}
+
+/* ---------- 닉네임 수정 ----------
+   로그인한 회원이 웹에서 직접 자기 닉네임을 바꿉니다.
+   · 서버 함수 lotto_set_nickname(security definer)이 내 행의 nickname 열만 바꿉니다.
+     is_admin · membership_until 은 건드리지 않으므로 권한·이용권이 흔들리지 않습니다.
+   · 그 함수가 아직 없는 예전 서버라면 열 권한(update(nickname))으로 내 행만 직접 고칩니다. */
+function cleanNick(v) {
+  return String(v == null ? "" : v).replace(/\s+/g, " ").trim();
+}
+function isMissingFunction(e) {
+  return !!e && (e.code === "PGRST202" || /could not find the function|schema cache/i.test(e.message || ""));
+}
+function currentNick() {
+  const p = AUTH.profile || {};
+  const meta = (AUTH.user && AUTH.user.user_metadata) || {};
+  return p.nickname || meta.nickname || meta.name || "";
+}
+function openNickEdit() {
+  if (!SUPABASE_ENABLED) {
+    openInfo("✏️ 닉네임 수정", `<p style="margin:0 0 8px;">지금은 서버 연결 전(정적 모드)이라 닉네임을 저장할 곳이 없어요.</p><p style="margin:0;">config.js 에 <b>SUPABASE_URL</b> · <b>SUPABASE_ANON_KEY</b> 를 채우고 카카오 로그인을 하면, 이 자리에서 닉네임을 바꿔 서버에 저장할 수 있습니다.</p>`);
+    return;
+  }
+  if (!AUTH.user) {
+    showToast("카카오 로그인 후 닉네임을 바꿀 수 있어요.");
+    return;
+  }
+  const body = document.getElementById("nickModalBody");
+  if (!body) return;
+  body.innerHTML = `
+    <div style="font-size:12px;color:var(--ink-sub);line-height:1.55;">추천 코드 옆·관리자 화면에 보이는 이름입니다. <b>1~20자</b>까지 쓸 수 있어요.</div>
+    <label class="dep-label" for="nickInput" style="margin-top:8px;">새 닉네임</label>
+    <input class="dep-input" id="nickInput" type="text" maxlength="20" placeholder="예: 행운청풍" value="${escapeHtml(currentNick())}" onkeydown="if(event.key==='Enter'){event.preventDefault();submitNickEdit();}" />
+    <p class="dep-hint" id="nickHint" style="min-height:16px;margin-top:6px;"></p>
+    <button type="button" class="dep-submit" id="nickSaveBtn" onclick="submitNickEdit()">저장</button>`;
+  document.getElementById("nickModal").style.display = "flex";
+  setTimeout(() => { const el = document.getElementById("nickInput"); if (el) { el.focus(); try { el.select(); } catch {} } }, 60);
+}
+function closeNickEdit() {
+  const m = document.getElementById("nickModal");
+  if (m) m.style.display = "none";
+}
+async function submitNickEdit() {
+  const input = document.getElementById("nickInput");
+  const hint = document.getElementById("nickHint");
+  const btn = document.getElementById("nickSaveBtn");
+  const nick = cleanNick(input ? input.value : "");
+  const say = t => { if (hint) hint.textContent = t; };
+  if (!nick) { say("닉네임을 적어 주세요."); if (input) input.focus(); return; }
+  if (nick.length > 20) { say("닉네임은 20자까지 쓸 수 있어요."); if (input) input.focus(); return; }
+  if (!AUTH.user) { say("카카오 로그인 후 바꿀 수 있어요."); return; }
+  if (btn) { btn.disabled = true; btn.textContent = "저장 중…"; }
+  say("");
+  try {
+    const sb = await getSB();
+    let saved = nick;
+    let res = await sb.rpc("lotto_set_nickname", { new_nickname: nick });
+    if (res.error && isMissingFunction(res.error)) {
+      /* 예전 서버 — 함수가 없으면 내 행의 nickname 열만 직접 고칩니다. */
+      res = await sb.from("lotto_profiles").update({ nickname: nick }).eq("id", AUTH.user.id);
+    }
+    if (res.error) throw res.error;
+    const row = Array.isArray(res.data) ? res.data[0] : res.data;
+    if (row && row.nickname) saved = String(row.nickname);
+    AUTH.profile = Object.assign({}, AUTH.profile || {}, { nickname: saved });
+    closeNickEdit();
+    renderAccountBar();
+    if (isModalOpen("memberModal")) openMembership();
+    showToast(`✏️ 닉네임을 「${saved}」로 바꿨어요.`);
+  } catch (e) {
+    const msg = sbErrorMessage(e);
+    say("저장하지 못했어요: " + msg);
+    showToast("닉네임을 저장하지 못했어요: " + msg);
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = "저장"; }
+  }
+}
+
+/* ---------- 관리자 요약에서 회원 목록으로 바로 ---------- */
+function jumpToAdminMembers() {
+  const card = document.getElementById("admMemberCard");
+  if (!card) { showToast("회원 관리 목록을 먼저 불러오는 중이에요."); return; }
+  card.scrollIntoView({ behavior: "smooth", block: "start" });
+  setTimeout(() => {
+    const inp = document.getElementById("admMemberSearch");
+    if (inp) { try { inp.focus({ preventScroll: true }); } catch { inp.focus(); } }
+  }, 380);
 }
 
 /* ---------- 입금확인 ---------- */
@@ -3382,13 +3526,17 @@ function renderAdminPanel() {
       <button type="button" class="chip" onclick="refreshAdmin()">🔄 새로고침</button>
     </div>
     <div class="adm-grid">
-      <div class="adm-box"><div class="k">전체 회원</div><div class="v">${totalMembers == null ? "—" : n(totalMembers)}</div></div>
+      <button type="button" class="adm-box jump" onclick="jumpToAdminMembers()" aria-label="회원 닉네임 목록 보기">
+        <div class="k">전체 회원</div>
+        <div class="v">${totalMembers == null ? "—" : n(totalMembers)}</div>
+      </button>
       <div class="adm-box"><div class="k">오늘 가입</div><div class="v">${todayMembers == null ? "—" : n(todayMembers)}</div></div>
       <div class="adm-box"><div class="k">최근 7일 신규</div><div class="v">${n(s.new_7d)}</div></div>
       <div class="adm-box"><div class="k">이용 중 회원</div><div class="v">${n(s.active_members)}</div></div>
       <div class="adm-box"><div class="k">대기 입금확인</div><div class="v">${n(pending.length)}</div></div>
     </div>
-    <div class="adm-card">
+    <button type="button" class="adm-jump-line" onclick="jumpToAdminMembers()">👥 회원 닉네임 목록 보기 ›</button>
+    <div class="adm-card" id="admMemberCard">
       <h4>👥 회원 관리 <span class="adm-count-badge">👥 전체 회원 ${totalMembers == null ? "—" : n(totalMembers) + "명"}</span> <span style="font-weight:500;font-size:11px;color:var(--ink-sub);">관리자 지정 · 무료 이용권 부여</span></h4>
       <div class="adm-count-line">${todayMembers == null ? "" : `오늘 가입 <b>${n(todayMembers)}</b>명 · `}목록은 최근 가입 <b>${n((ADMIN_VIEW.members || []).length)}</b>명까지 보입니다</div>
       <div class="adm-search">

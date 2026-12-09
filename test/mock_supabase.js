@@ -1,0 +1,185 @@
+/* 테스트용 가짜 Supabase 클라이언트 — 실제 서버 없이 '서버 로그인' 화면 흐름을 확인합니다.
+   (배포 파일이 아니라 시험용입니다. test/test_nickname.py 가 주입합니다.)
+
+   · 회원(lotto_profiles) · 입금확인 · 저장번호 표를 흉내 냅니다.
+   · rpc: lotto_ensure_profile · lotto_my_summary · lotto_set_nickname · lotto_admin_stats
+   · __MOCK__.login(...) 로 로그인 상태를 만들고, 닉네임·세션은 localStorage 에 남겨
+     새로고침해도 서버에서 다시 읽은 것처럼 이어집니다. */
+(function () {
+  'use strict';
+  var KEY = '__MOCK_LOTTO__';
+
+  function seed() {
+    return {
+      user: { id: 'u-1', email: 'a@test.kr', user_metadata: { nickname: '청풍' } },
+      members: [
+        { id: 'u-1', nickname: '청풍', email: 'a@test.kr', referral_code: 'A1234', is_admin: true,
+          membership_until: null, created_at: '2026-11-05T01:00:00.000Z' },
+        { id: 'u-2', nickname: '나그네', email: 'b@test.kr', referral_code: 'B2345', is_admin: false,
+          membership_until: null, created_at: '2026-12-01T02:00:00.000Z' }
+      ],
+      deposits: []
+    };
+  }
+  var DB = seed();
+  try {
+    var saved = localStorage.getItem(KEY);
+    if (saved) DB = JSON.parse(saved);
+  } catch (e) {}
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch (e) {}
+  }
+
+  var state = {
+    DB: DB, calls: [], user: DB.user, noNickRpc: false,
+    login: function (id) {
+      var m = DB.members.filter(function (x) { return x.id === (id || 'u-1'); })[0];
+      state.user = { id: m.id, email: m.email, user_metadata: { nickname: m.nickname } };
+      DB.user = state.user; save();
+      return state.user;
+    },
+    logout: function () { state.user = null; DB.user = null; save(); },
+    me: function () {
+      var uid = state.user && state.user.id;
+      return DB.members.filter(function (x) { return x.id === uid; })[0] || null;
+    },
+    reset: function () { DB = seed(); state.DB = DB; state.user = null; save(); }
+  };
+
+  function sameRow(row, filters) {
+    return filters.every(function (f) {
+      var col = f[0], val = f[1];
+      if (String(col).indexOf('gte:') === 0) {
+        var c2 = String(col).slice(4);
+        return String(row[c2] == null ? '' : row[c2]) >= String(val);
+      }
+      if (Array.isArray(val)) return val.indexOf(row[col]) >= 0;
+      return row[col] === val;
+    });
+  }
+
+  function table(name) {
+    return name === 'lotto_profiles' ? DB.members : (name === 'lotto_deposit_requests' ? DB.deposits : []);
+  }
+
+  function query(name) {
+    var q = { table: name, filters: [], mode: 'select', payload: null, opts: null, lim: null, cols: null, orderBy: null };
+    var api = {
+      select: function (cols, opts) { q.cols = cols; q.opts = opts || null; return api; },
+      eq: function (c, v) { q.filters.push([c, v]); return api; },
+      in: function (c, v) { q.filters.push([c, v]); return api; },
+      gte: function (c, v) { q.filters.push(['gte:' + c, v]); return api; },
+      order: function (c, o) { q.orderBy = [c, o && o.ascending === false]; return api; },
+      limit: function (n) { q.lim = n; return api; },
+      maybeSingle: function () { q.single = 'maybe'; return api; },
+      single: function () { q.single = 'one'; return api; },
+      insert: function (rows) { q.mode = 'insert'; q.payload = rows; return api; },
+      update: function (obj) { q.mode = 'update'; q.payload = obj; return api; },
+      delete: function () { q.mode = 'delete'; return api; },
+      then: function (ok, bad) {
+        var copy = { table: name, mode: q.mode, filters: q.filters, payload: q.payload };
+        state.calls.push(copy);
+        var out;
+        try { out = run(q); } catch (e) { return Promise.reject(e).then(ok, bad); }
+        return Promise.resolve(out).then(ok, bad);
+      }
+    };
+    return api;
+  }
+
+  function run(q) {
+    var list = table(q.table).filter(function (r) { return sameRow(r, q.filters); });
+    if (q.opts && q.opts.head) return { data: null, count: list.length, error: null };
+    if (q.mode === 'update') {
+      var changed = 0;
+      table(q.table).forEach(function (r) {
+        if (!sameRow(r, q.filters)) return;
+        Object.keys(q.payload).forEach(function (k) { r[k] = q.payload[k]; });
+        changed++;
+      });
+      save();
+      return { data: null, count: changed, error: null };
+    }
+    if (q.mode === 'insert') { table(q.table).push(q.payload); save(); return { data: q.payload, error: null }; }
+    if (q.mode === 'delete') {
+      DB.deposits = DB.deposits.filter(function (r) { return !sameRow(r, q.filters); });
+      save();
+      return { data: null, error: null };
+    }
+    if (q.orderBy) {
+      var c = q.orderBy[0], desc = q.orderBy[1];
+      list = list.slice().sort(function (a, b) {
+        return (String(a[c]) > String(b[c]) ? 1 : String(a[c]) < String(b[c]) ? -1 : 0) * (desc ? -1 : 1);
+      });
+    }
+    if (q.lim) list = list.slice(0, q.lim);
+    if (q.single) return { data: list[0] || null, error: null };
+    return { data: list, error: null };
+  }
+
+  function rpc(name, args) {
+    state.calls.push({ rpc: name, args: args });
+    var me = state.me();
+    switch (name) {
+      case 'lotto_ensure_profile':
+        return Promise.resolve({ data: me, error: null });
+      case 'lotto_my_summary':
+        return Promise.resolve({ data: { ok: true, profile: me, referral_count: 0 }, error: null });
+      case 'lotto_set_nickname': {
+        if (state.noNickRpc) {
+          /* 예전 서버 — 함수가 아직 없는 경우(PGRST202)를 흉내 냅니다. */
+          return Promise.resolve({ data: null, error: {
+            code: 'PGRST202',
+            message: 'Could not find the function public.lotto_set_nickname(new_nickname) in the schema cache'
+          } });
+        }
+        if (!state.user) return Promise.resolve({ data: null, error: { code: 'P0001', message: 'auth_required' } });
+        var row = state.me();
+        if (!row) return Promise.resolve({ data: null, error: { code: 'P0001', message: 'profile_not_found' } });
+        row.nickname = String(args && args.new_nickname || '').trim().slice(0, 24);
+        save();
+        return Promise.resolve({ data: row, error: null });
+      }
+      case 'lotto_admin_stats':
+        return Promise.resolve({ data: {
+          total_users: DB.members.length, new_7d: 1, new_30d: 2, active_members: 0,
+          total_referrals: 0, qualified_count: 0, top_referrers: []
+        }, error: null });
+      case 'register_referral':
+        return Promise.resolve({ data: { ok: false, reason: 'not_found' }, error: null });
+      default:
+        return Promise.resolve({ data: null, error: { code: 'PGRST202', message: 'not_implemented:' + name } });
+    }
+  }
+
+  function bucket() {
+    return {
+      upload: function (p) { state.calls.push({ upload: p }); return Promise.resolve({ data: { path: p }, error: null }); },
+      createSignedUrl: function (p) { return Promise.resolve({ data: { signedUrl: 'https://signed.test/' + p }, error: null }); },
+      createSignedUrls: function (ps) {
+        return Promise.resolve({ data: (ps || []).map(function (p) { return { path: p, signedUrl: 'https://signed.test/' + p }; }), error: null });
+      },
+      getPublicUrl: function (p) { return { data: { publicUrl: 'https://public.test/' + p } }; },
+      list: function () { return Promise.resolve({ data: [], error: null }); },
+      remove: function () { return Promise.resolve({ data: [], error: null }); }
+    };
+  }
+
+  window.__MOCK__ = state;
+  window.supabase = {
+    createClient: function () {
+      return {
+        auth: {
+          getSession: function () { return Promise.resolve({ data: { session: state.user ? { user: state.user } : null } }); },
+          getUser: function () { return Promise.resolve({ data: { user: state.user }, error: null }); },
+          onAuthStateChange: function () { return { data: { subscription: {} } }; },
+          signInWithOAuth: function () { state.login(); return Promise.resolve({ data: {}, error: null }); },
+          signOut: function () { state.logout(); return Promise.resolve({ error: null }); }
+        },
+        from: query,
+        rpc: rpc,
+        storage: { from: bucket }
+      };
+    }
+  };
+})();
