@@ -2364,6 +2364,18 @@ window.addEventListener('appinstalled', function () {
 </head>
 <body>
 <div class="wrap">
+  <!-- ===== [🌐 카톡 안에서 열림] 크롬·사파리로 열기 안내 (2026-12-10) =====
+       카톡 인앱 브라우저에서 로그인하면, 바탕화면에 깔려고 브라우저로 넘어갈 때 또 로그인해야 합니다.
+       비로그인 상태로 카톡에서 열리면 이 배너를 먼저 보여 주고, 안드로이드는 크롬으로 한 번 넘깁니다. -->
+  <div id="kakaoEscape" hidden style="margin:10px 0 0;padding:12px 14px;border-radius:14px;background:#fef3c7;border:1px solid #fcd34d;color:#78350f;">
+    <div id="keTitle" style="font-size:13px;font-weight:800;line-height:1.4;"></div>
+    <div id="keSub" style="font-size:11.5px;line-height:1.6;margin-top:5px;"></div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:9px;">
+      <a id="keOpen" href="#" style="display:inline-block;padding:8px 12px;border-radius:999px;background:#b45309;color:#fff;font-size:11.5px;font-weight:800;text-decoration:none;">🌐 크롬으로 열기 (바탕화면 깔기 + 로그인 1번)</a>
+      <button type="button" id="keCopy" style="padding:8px 12px;border-radius:999px;background:#fff7ed;color:#92400e;border:1px solid #fcd34d;font-size:11.5px;font-weight:800;cursor:pointer;">🔗 링크 복사</button>
+      <button type="button" id="keStay" style="padding:8px 12px;border-radius:999px;background:transparent;color:#92400e;border:1px solid #fcd34d;font-size:11.5px;font-weight:700;cursor:pointer;">계속 둘러보기</button>
+    </div>
+  </div>
   <header class="hero">
     <div class="hero-top">
       <div class="brand">
@@ -4102,12 +4114,17 @@ function refreshAccount() {
         AUTH.profile = null;
         AUTH.summary = null;
         renderAccountBar();
+        showKakaoEscape();
         return;
       }
       await ensureProfile(sb);
       await loadAccountSummary(sb);
       await maybeRegisterReferral(sb);
       renderAccountBar();
+      /* 로그인을 마치면, 아직 홈 화면 앱으로 열지 않았을 때는 설치 배너를 다시 보여 줍니다. */
+      if (!isStandaloneApp()) ssWrite(LS_INST_LATER, null);
+      paintInstall();
+      hideKakaoEscape(false);
       scheduleSavedSync(1200);
       if (isModalOpen("memberModal")) openMembership();
       if (document.getElementById("panel-admin").classList.contains("active")) refreshAdmin();
@@ -4190,8 +4207,17 @@ async function maybeRegisterReferral(sb) {
 }
 
 async function loginKakao() {
-  if (!SUPABASE_ENABLED) {
-    openInfo("🔑 로그인 준비 중", `<p style="margin:0 0 8px;">카카오 로그인은 Supabase 연결 후 열립니다.</p><p style="margin:0 0 8px;">config.js 의 <b>SUPABASE_URL</b> · <b>SUPABASE_ANON_KEY</b> 두 값을 채우면 이 버튼으로 카카오 로그인이 시작되고, 친구소개 적립·입금확인·관리자 승인이 서버에 저장됩니다.</p><p style="margin:0;">지금은 이 휴대폰(브라우저)에만 저장되는 정적 모드로 모든 번호 기능을 그대로 쓸 수 있어요.</p>`);
+  if (!SUPABASE_ENABLED) {    openInfo("🔑 로그인 준비 중", `<p style="margin:0 0 8px;">카카오 로그인은 Supabase 연결 후 열립니다.</p><p style="margin:0 0 8px;">config.js 의 <b>SUPABASE_URL</b> · <b>SUPABASE_ANON_KEY</b> 두 값을 채우면 이 버튼으로 카카오 로그인이 시작되고, 친구소개 적립·입금확인·관리자 승인이 서버에 저장됩니다.</p><p style="margin:0;">지금은 이 휴대폰(브라우저)에만 저장되는 정적 모드로 모든 번호 기능을 그대로 쓸 수 있어요.</p>`);
+    return;
+  }
+  /* 카톡 안에서 로그인하면, 바탕화면에 깔러 크롬으로 넘어갈 때 또 로그인해야 합니다.
+     그래서 카톡 안(안드로이드)에서는 로그인을 시작하지 않고, 브라우저로 열기 안내를 먼저 보여 줍니다.
+     아이폰은 Safari로 넘기는 자동 전환이 안 되므로 안내만 띄우고 로그인은 그대로 할 수 있게 둡니다. */
+  if (isKakaoInApp() && !isIosDeviceUA()) {
+    showKakaoEscape(true);
+    showToast(isIosDeviceUA()
+      ? "아이폰은 오른쪽 아래 ··· → 「Safari로 열기」를 눌러 주세요"
+      : "카톡 안에서는 로그인이 두 번 필요해요 · 크롬으로 열어 주세요");
     return;
   }
   try {
@@ -4217,6 +4243,7 @@ async function logoutKakao() {
   AUTH.summary = null;
   if (document.getElementById("panel-admin").classList.contains("active")) switchTab("gen");
   renderAccountBar();
+  showKakaoEscape();
   showToast("로그아웃했어요.");
 }
 
@@ -6756,6 +6783,108 @@ window.__lottoInstallInfo = () => ({
   });
 })();
 
+/* ================= 🌐 카톡 인앱 브라우저 → 크롬·사파리로 열기 (2026-12-10) =================
+   카톡 안에서 로그인한 뒤 바탕화면에 깔려고 브라우저로 넘어가면, 그 브라우저에서 "또" 로그인해야 합니다.
+   그래서 초대(?ref=·?invite=)를 받아 카톡으로 들어온 비로그인 상태에서는
+     1) 안드로이드: 크롬으로 한 번 자동 전환(intent://, sessionStorage 가드로 1회만) + 안내 배너
+     2) 아이폰: 「··· → Safari로 열기」 안내 + 링크 복사
+   를 보여 줍니다. 카카오 로그인 버튼을 눌러도 카톡 안에서는 로그인을 시작하지 않고 이 안내를 먼저 보여 줍니다. */
+const LS_KAKAO_ESCAPED = "lotto_kakao_escape_try_v1";   // 이번 세션에 자동 전환을 이미 시도함
+const LS_KAKAO_STAY = "lotto_kakao_stay_v1";            // 「계속 둘러보기」
+
+function isKakaoInApp() { return /KAKAOTALK/i.test(navigator.userAgent || ""); }
+function isIosDeviceUA() {
+  const ua = navigator.userAgent || "";
+  return /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+}
+function isAndroidUA() { return /Android/i.test(navigator.userAgent || ""); }
+/* Supabase 세션은 config.js 의 storageKey("lotto.auth") 에 남습니다 — 로그인 전인지 바로 확인합니다. */
+function hasStoredLogin() {
+  try { return !!localStorage.getItem("lotto.auth"); } catch { return false; }
+}
+function currentInviteCode() {
+  try {
+    const q = new URLSearchParams(location.search);
+    return q.get("ref") || q.get("invite") || q.get("invite_code") || "";
+  } catch { return ""; }
+}
+function pageUrl() { return location.origin + location.pathname + location.search; }
+function externalBrowserUrl() {
+  const path = location.pathname + location.search;
+  const fallback = encodeURIComponent(pageUrl());
+  return `intent://${location.host}${path}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${fallback};end`;
+}
+function openExternalBrowser() {
+  try { location.href = externalBrowserUrl(); return true; } catch { return false; }
+}
+
+function kakaoEscapeWanted() {
+  return isKakaoInApp() && !hasStoredLogin() && !isStandaloneApp();
+}
+
+function showKakaoEscape(force) {
+  const box = document.getElementById("kakaoEscape");
+  if (!box) return false;
+  if (!isKakaoInApp()) { box.hidden = true; return false; }
+  if (!force && ssRead(LS_KAKAO_STAY) === "1") return false;
+  const ios = isIosDeviceUA();
+  const invited = currentInviteCode();
+  document.getElementById("keTitle").textContent = ios
+    ? "🌐 아이폰 카톡에서는 Safari로 열어 주세요"
+    : "🌐 크롬으로 열면 로그인 1번 · 바탕화면 앱까지";
+  document.getElementById("keSub").innerHTML = (ios
+    ? "카톡 안에서 로그인하면, 홈 화면에 깔 때 Safari에서 <b>또 로그인</b>해야 해요.<br>오른쪽 아래 <b>···</b> → <b>「Safari로 열기」</b>를 누른 뒤 그 화면에서 로그인해 주세요."
+    : "카톡 안에서 로그인하면, 홈 화면에 깔 때 크롬에서 <b>또 로그인</b>해야 해요.<br>크롬으로 한 번만 넘어가면 <b>로그인 1번 + 바탕화면 설치</b>까지 한 번에 됩니다.")
+    + (invited ? `<br>🎁 초대 코드 <b>${escapeHtml(invited)}</b> 는 넘어간 브라우저에서 그대로 이어집니다.` : "");
+  const open = document.getElementById("keOpen");
+  if (open) open.style.display = ios ? "none" : "";
+  box.hidden = false;
+  return true;
+}
+function hideKakaoEscape(stay) {
+  if (stay) ssWrite(LS_KAKAO_STAY, "1");
+  const box = document.getElementById("kakaoEscape");
+  if (box) box.hidden = true;
+}
+/* 안드로이드 카톡 → 크롬으로 한 번만 자동 전환합니다(새로고침해도 다시 튀지 않게 세션에 기록). */
+function maybeAutoEscapeKakao() {
+  if (!kakaoEscapeWanted()) return false;
+  if (!isAndroidUA()) return false;
+  if (ssRead(LS_KAKAO_ESCAPED) === "1") return false;
+  ssWrite(LS_KAKAO_ESCAPED, "1");
+  setTimeout(() => { openExternalBrowser(); }, 400);
+  return true;
+}
+
+async function copyPageLink() {
+  const url = pageUrl();
+  let ok = false;
+  try { await navigator.clipboard.writeText(url); ok = true; } catch {}
+  if (!ok) {
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = url;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      ok = document.execCommand("copy");
+      ta.remove();
+    } catch { ok = false; }
+  }
+  showToast(ok ? "🔗 링크를 복사했어요 · 크롬·사파리 주소창에 붙여넣기 해 주세요" : "링크를 복사하지 못했어요 · 주소창의 주소를 길게 눌러 복사해 주세요");
+  return ok;
+}
+
+(function bindKakaoEscape() {
+  const open = document.getElementById("keOpen");
+  if (open) open.addEventListener("click", (e) => { e.preventDefault(); openExternalBrowser(); });
+  const copy = document.getElementById("keCopy");
+  if (copy) copy.addEventListener("click", () => { copyPageLink(); });
+  const stay = document.getElementById("keStay");
+  if (stay) stay.addEventListener("click", () => hideKakaoEscape(true));
+})();
+
 /* 서비스 워커 — 캐시 없이 설치 조건만 충족합니다(고친 내용이 바로 보이도록). */
 if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
   window.addEventListener("load", () => {
@@ -6779,6 +6908,11 @@ refreshSmsLinks();
 renderGiveawayBanner();
 paintInstall();
 initAccount();
+
+/* 카톡 인앱 브라우저 — 로그인 전이면 크롬·사파리로 열기 안내를 먼저 보여 주고(안드로이드는 1회 자동 전환),
+   설치 배너는 앱으로 열지 않은 상태라면 로그인 뒤에도 그대로 보입니다. */
+showKakaoEscape();
+maybeAutoEscapeKakao();
 
 /* 저장번호 자동 연동 — 화면으로 돌아오거나 인터넷이 다시 붙으면 한 번 더 맞추고,
    화면이 보이는 동안 1분마다 조용히 확인합니다(로그아웃이면 서버 요청 없음). */
