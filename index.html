@@ -3355,7 +3355,7 @@ function renderGiveawayBoard() {
   const cnt = EV_POSTS.length;
   const head = `<div class="ev-board-head">
       <span class="ev-board-title">📸 이벤트 참여 게시판</span>
-      <span class="ev-board-count">${EV_BOARD.loading ? "불러오는 중…" : `참여 글 ${cnt}개`}</span>
+      <span class="ev-board-count">${EV_BOARD.loading ? "불러오는 중…" : (EV_BOARD.error ? "준비 중" : `참여 글 ${cnt}개`)}</span>
     </div>`;
   const compose = logged
     ? `<div class="ev-form">
