@@ -2595,7 +2595,7 @@ function renderSmsSplit() {
   document.getElementById("smsSplitTitle").textContent =
     `📱 ${sheetsOf(games.length)}장 · ${SMS_SHEETS_PER_CHUNK}장씩 ${chunks.length}번 나눠 보내기`;
   document.getElementById("smsSplitHint").innerHTML =
-    `문자 앱이 긴 본문을 잘라 8장(40게임)부터는 들어가지 않아, <b>한 통에 ${SMS_SHEETS_PER_CHUNK}장(${SMS_CHUNK_SIZE}게임)씩</b> 나눴어요. <b>1차부터 차례로</b> 누르면 돼요. 보낸 통은 ✓로 표시돼요.<br>` +
+    `문자 앱이 긴 본문을 잘라 8장(40게임)까지만 들어가서, <b>한 통에 ${SMS_SHEETS_PER_CHUNK}장(${SMS_CHUNK_SIZE}게임)씩</b> 나눴어요. <b>1차부터 차례로</b> 누르면 돼요. 보낸 통은 ✓로 표시돼요.<br>` +
     (phone
       ? `받는 사람 <b>${formatPhone(phone)}</b> (저장된 번호)`
       : `받는 사람은 문자 앱에서 직접 고르면 돼요. 첫 화면에서 내 번호를 저장하면 자동으로 채워져요.`);
