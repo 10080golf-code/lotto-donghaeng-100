@@ -1837,6 +1837,314 @@
     box-shadow: var(--shadow);
   }
   .proof-box img { width: 100%; border-radius: 10px; display: block; }
+
+  /* ============================================================
+     [🎁 경품 이벤트 2026-12-10] 홈 이벤트 칸 · 상세 안내창 · 관리자 설정 카드
+     - 관리자 > 「🎁 경품 이벤트 배너」에서 켜고 끄기(기본 ON)와 문구를 바꿉니다.
+     ============================================================ */
+  .ev-card {
+    display: block;
+    width: 100%;
+    text-align: left;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+    margin: 0 0 12px;
+    padding: 14px 16px 13px;
+    border-radius: 18px;
+    border: 1px solid #f0c96a;
+    background: linear-gradient(128deg, #fffdf6 0%, #fff3d6 52%, #ffe3b0 100%);
+    color: #3a2c12;
+    box-shadow: 0 14px 28px -22px rgba(146, 100, 10, 0.9);
+    font-family: inherit;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+  .ev-card[hidden] { display: none !important; }
+  .ev-card:hover { transform: translateY(-1px); box-shadow: 0 18px 32px -22px rgba(146, 100, 10, 0.95); }
+  .ev-card:active { transform: translateY(0) scale(0.998); }
+  .ev-card:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+  .ev-card::before {
+    content: "";
+    position: absolute;
+    right: -30px;
+    top: -34px;
+    width: 118px;
+    height: 118px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(217, 119, 6, 0.26), transparent 70%);
+    pointer-events: none;
+  }
+  .ev-card::after {
+    content: "🎁";
+    position: absolute;
+    right: 10px;
+    bottom: -16px;
+    font-size: 64px;
+    line-height: 1;
+    opacity: 0.15;
+    transform: rotate(-12deg);
+    pointer-events: none;
+  }
+  .ev-top { position: relative; display: flex; align-items: center; gap: 7px; }
+  .ev-badge {
+    display: inline-flex;
+    align-items: center;
+    height: 23px;
+    padding: 0 10px;
+    border-radius: 999px;
+    background: linear-gradient(120deg, #d97706, #f59e0b);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    box-shadow: 0 3px 8px -4px rgba(180, 83, 9, 0.9);
+  }
+  .ev-period {
+    margin-left: auto;
+    font-size: 10.5px;
+    font-weight: 800;
+    color: #8a5b06;
+    background: rgba(255, 255, 255, 0.78);
+    border: 1px solid #f0d9a3;
+    border-radius: 999px;
+    padding: 4px 9px;
+    white-space: nowrap;
+  }
+  .ev-title {
+    position: relative;
+    display: block;
+    margin-top: 8px;
+    font-family: "Jua", "Pretendard", sans-serif;
+    font-weight: 400;
+    font-size: 17px;
+    letter-spacing: -0.01em;
+    line-height: 1.3;
+    color: #3a2c12;
+  }
+  .ev-body {
+    position: relative;
+    display: block;
+    margin-top: 4px;
+    font-size: 11.5px;
+    line-height: 1.62;
+    color: #6b5326;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+  .ev-cta {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: 9px;
+    font-size: 11.5px;
+    font-weight: 800;
+    color: #b45309;
+  }
+  .ev-cta .arw { font-size: 12px; }
+  @media (prefers-color-scheme: dark) {
+    .ev-card {
+      background: linear-gradient(128deg, #2a2316 0%, #31280f 55%, #3a2d12 100%);
+      border-color: #6b5322;
+      color: #fde9c3;
+      box-shadow: 0 14px 28px -22px #000;
+    }
+    .ev-card::before { background: radial-gradient(circle, rgba(251, 191, 36, 0.22), transparent 70%); }
+    .ev-period { background: rgba(255, 255, 255, 0.12); border-color: #6b5322; color: #fcd34d; }
+    .ev-title { color: #fde9c3; }
+    .ev-body { color: #e2c99a; }
+    .ev-cta { color: #fbbf24; }
+  }
+
+  /* 🎁 경품 이벤트 상세 안내창 */
+  .ev-detail-head { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+  .ev-detail-title {
+    margin: 10px 0 0;
+    font-family: "Jua", "Pretendard", sans-serif;
+    font-size: 22px;
+    font-weight: 400;
+    letter-spacing: -0.01em;
+    line-height: 1.3;
+  }
+  .ev-detail-lead { margin: 7px 0 0; font-size: 12.5px; line-height: 1.7; color: var(--ink-sub); word-break: keep-all; overflow-wrap: anywhere; }
+  .ev-detail-grid { display: grid; gap: 8px; margin-top: 12px; }
+  .ev-detail-block { background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+  .ev-detail-block .k { font-size: 11px; font-weight: 800; color: var(--gold); letter-spacing: -0.01em; }
+  .ev-detail-block .v { margin-top: 3px; font-size: 12.5px; line-height: 1.65; color: var(--ink); word-break: keep-all; overflow-wrap: anywhere; }
+  .ev-detail-note { margin-top: 11px; font-size: 10.5px; line-height: 1.6; color: var(--ink-sub); }
+  .ev-detail-actions { margin-top: 12px; display: grid; gap: 7px; }
+
+  /* 관리자 > 🎁 경품 이벤트 배너 설정 */
+  .ev-adm label { display: block; margin-top: 8px; font-size: 11px; font-weight: 800; color: var(--ink-sub); }
+  .ev-adm input[type="text"],
+  .ev-adm textarea {
+    display: block;
+    width: 100%;
+    margin-top: 4px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--surface);
+    color: var(--ink);
+    padding: 9px 10px;
+    font-family: inherit;
+    font-size: 12.5px;
+    line-height: 1.6;
+  }
+  .ev-adm textarea { resize: vertical; }
+  .ev-adm-switch { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  .ev-switch { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 700; color: var(--ink); cursor: pointer; }
+  .ev-switch input {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 38px;
+    height: 22px;
+    margin: 0;
+    border-radius: 999px;
+    background: var(--line);
+    position: relative;
+    cursor: pointer;
+    transition: background 0.15s ease;
+    flex: none;
+  }
+  .ev-switch input:checked { background: var(--gold); }
+  .ev-switch input::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #fff;
+    transition: left 0.15s ease;
+  }
+  .ev-switch input:checked::after { left: 19px; }
+  .ev-switch input:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  .ev-adm-actions { display: flex; gap: 7px; flex-wrap: wrap; margin-top: 10px; }
+
+  /* 📸 이벤트 참여 게시판 (경품 이벤트 상세창 안) */
+  .ev-board { margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--line); }
+  .ev-board-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .ev-board-title { font-size: 13px; font-weight: 800; color: var(--ink); }
+  .ev-board-count { font-size: 10.5px; font-weight: 800; color: #8a5b06; background: var(--gold-soft); border-radius: 999px; padding: 3px 8px; white-space: nowrap; }
+  .ev-login-note {
+    margin-top: 8px;
+    padding: 11px 12px;
+    border-radius: 12px;
+    background: var(--surface-2);
+    border: 1px dashed var(--line);
+    font-size: 11.5px;
+    line-height: 1.65;
+    color: var(--ink-sub);
+  }
+  .ev-login-note b { color: var(--ink); }
+  .ev-login-note .ev-login-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    margin-top: 8px;
+    height: 32px;
+    padding: 0 12px;
+    border: none;
+    border-radius: 999px;
+    background: #fee500;
+    color: #3c1e1e;
+    font-family: inherit;
+    font-size: 11.5px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .ev-form { margin-top: 9px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; padding: 10px 11px; }
+  .ev-form textarea {
+    display: block;
+    width: 100%;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--surface);
+    color: var(--ink);
+    padding: 9px 10px;
+    font-family: inherit;
+    font-size: 12.5px;
+    line-height: 1.6;
+    resize: vertical;
+  }
+  .ev-form-row { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; margin-top: 8px; }
+  .ev-photo-pick {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 32px;
+    padding: 0 11px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--ink);
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .ev-photo-pick input { display: none; }
+  .ev-post-submit {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 32px;
+    margin-left: auto;
+    padding: 0 13px;
+    border: none;
+    border-radius: 999px;
+    background: var(--gold);
+    color: #fff;
+    font-family: inherit;
+    font-size: 11.5px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .ev-post-submit:disabled { opacity: 0.6; cursor: default; }
+  .ev-photo-preview { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+  .ev-photo-preview img { width: 66px; height: 66px; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); }
+  .ev-photo-preview span { font-size: 10.5px; color: var(--ink-sub); line-height: 1.5; }
+  .ev-photo-remove {
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--accent);
+    font-family: inherit;
+    font-size: 10.5px;
+    font-weight: 800;
+    border-radius: 999px;
+    padding: 4px 9px;
+    cursor: pointer;
+  }
+  .ev-posts { display: grid; gap: 8px; margin-top: 11px; }
+  .ev-post { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 11px; }
+  .ev-post-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .ev-post-nick { font-size: 12px; font-weight: 800; color: var(--ink); }
+  .ev-post-date { font-size: 10.5px; color: var(--ink-sub); }
+  .ev-post-del {
+    margin-left: auto;
+    border: none;
+    background: transparent;
+    color: var(--accent);
+    font-family: inherit;
+    font-size: 10.5px;
+    font-weight: 800;
+    padding: 2px 4px;
+    cursor: pointer;
+  }
+  .ev-post-img {
+    display: block;
+    width: 100%;
+    max-height: 240px;
+    object-fit: cover;
+    border-radius: 10px;
+    margin-top: 7px;
+    cursor: zoom-in;
+    border: 1px solid var(--line);
+    background: var(--surface-2);
+  }
+  .ev-post-text { margin-top: 6px; font-size: 12.5px; line-height: 1.62; color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .ev-board-empty { margin-top: 10px; padding: 14px 10px; text-align: center; font-size: 11.5px; color: var(--ink-sub); background: var(--surface-2); border-radius: 12px; }
+  .ev-board-note { margin-top: 8px; font-size: 10.5px; line-height: 1.6; color: var(--ink-sub); }
 </style>
 </head>
 <body>
@@ -1875,6 +2183,19 @@
 
   <!-- TAB 1: GENERATOR -->
   <section class="panel active" id="panel-gen">
+    <!-- ===== [🎁 경품 이벤트] 홈 이벤트 칸 (직전 회차 요약 바로 아래) =====
+         관리자 > 「🎁 경품 이벤트 배너」에서 켜고 끄기(기본 ON)와 문구를 바꿉니다.
+         누르거나 Enter·Space 를 누르면 경품 이벤트 상세 안내창(openGiveaway)이 열립니다. -->
+    <button type="button" class="ev-card" id="eventBanner" onclick="openGiveaway()"
+            aria-haspopup="dialog" aria-label="오픈 기념 경품 이벤트 — 눌러서 자세히 보기">
+      <span class="ev-top">
+        <span class="ev-badge" id="evBadge">🎁 경품 이벤트</span>
+        <span class="ev-period" id="evPeriod">진행 예정</span>
+      </span>
+      <strong class="ev-title" id="evTitle">오픈 기념 경품 이벤트</strong>
+      <span class="ev-body" id="evBody">동행수 100과 함께하는 특별 경품 이벤트! 당첨 인증 및 참여 회원분들께 추첨을 통해 푸짐한 경품을 드려요. (세부 내용·경품 곧 공개)</span>
+      <span class="ev-cta">눌러서 경품 이벤트 보기 <span class="arw" aria-hidden="true">→</span></span>
+    </button>
     <div class="phone-card" id="phoneCardGen">
       <div class="phone-card-head">
         <span class="phone-title">📱 내 휴대폰 번호 저장</span>
@@ -2290,6 +2611,15 @@
     </div>
     <div id="memberModalBody" style="margin-top:10px;"></div>
     <div id="memberModalNote" style="font-size:11px;color:var(--ink-sub);margin-top:9px;line-height:1.5;">* 결제 기능은 아직 연결 전입니다. 지금은 안내·친구소개용 화면이고, 아래 무료 체험·초대 기록은 이 휴대폰(브라우저)에만 저장됩니다.</div>
+  </div>
+</div>
+<div id="giveawayModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.55);z-index:104;padding:16px;align-items:center;justify-content:center;" onclick="if(event.target===this)closeGiveaway()">
+  <div class="modal-card" role="dialog" aria-modal="true" aria-label="경품 이벤트 안내">
+    <div class="modal-head">
+      <strong style="font-size:15px;">🎁 경품 이벤트 안내</strong>
+      <button type="button" class="chip" style="padding:4px 10px;" onclick="closeGiveaway()">닫기</button>
+    </div>
+    <div id="giveawayModalBody"></div>
   </div>
 </div>
 <div id="nickModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.55);z-index:106;padding:16px;align-items:center;justify-content:center;" onclick="if(event.target===this)closeNickEdit()">
@@ -2863,6 +3193,347 @@ function closeMembership() {
   document.getElementById("memberModal").style.display = "none";
 }
 
+/* ---------- 🎁 경품 이벤트 (홈 이벤트 칸 · 상세 안내창 · 관리자 설정) ----------
+   관리자 > 「🎁 경품 이벤트 배너」에서 켜고 끄기와 문구를 바꿉니다.
+   저장한 값이 없으면 아래 기본 문구로 홈에 바로 보이고(기본 ON),
+   저장값은 이 브라우저(localStorage)에만 남습니다 — 방문자 모두에게 적용할 문구는 배포로 넣습니다. */
+const LS_GIVEAWAY = "lotto_giveaway_event_v1";
+const GIVEAWAY_DEFAULTS = {
+  on: true,
+  badge: "🎁 경품 이벤트",
+  title: "오픈 기념 경품 이벤트",
+  period: "진행 예정",
+  body: "동행수 100과 함께하는 특별 경품 이벤트! 당첨 인증 및 참여 회원분들께 추첨을 통해 푸짐한 경품을 드려요. (세부 내용·경품 곧 공개)",
+  prize: "준비 중이에요. 확정되는 대로 이 창에서 가장 먼저 공개해요. (세부 내용·경품 곧 공개)",
+  how: "베타 기간 중 로또 동행수 100을 이용하며 번호 저장·당첨 인증을 남긴 회원을 대상으로 추첨해요. 응모는 무료이고, 당첨자는 이 창과 홈 이벤트 칸에서 알려 드립니다.",
+  note: "· 당첨 발표와 경품 발송은 카카오 로그인 계정 기준으로 안내합니다.\n· 응모·당첨에 드는 비용은 없습니다.\n· 경품과 일정은 공개 전에 바뀔 수 있습니다."
+};
+
+function giveawaySettings() {
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(LS_GIVEAWAY) || "null"); } catch {}
+  const s = Object.assign({}, GIVEAWAY_DEFAULTS, (saved && typeof saved === "object") ? saved : {});
+  s.on = s.on !== false;  /* 저장값이 없거나 true 면 홈에 보입니다(기본 ON). */
+  ["badge", "title", "period", "body", "prize", "how", "note"].forEach(k => {
+    if (typeof s[k] !== "string") s[k] = GIVEAWAY_DEFAULTS[k];
+  });
+  return s;
+}
+
+function saveGiveawaySettings(patch) {
+  const next = Object.assign(giveawaySettings(), patch || {});
+  try { localStorage.setItem(LS_GIVEAWAY, JSON.stringify(next)); } catch {}
+  return next;
+}
+
+function renderGiveawayBanner() {
+  const card = document.getElementById("eventBanner");
+  if (!card) return;
+  const s = giveawaySettings();
+  card.hidden = !s.on;
+  if (!s.on) return;
+  const set = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text; };
+  set("evBadge", s.badge || GIVEAWAY_DEFAULTS.badge);
+  set("evTitle", s.title || GIVEAWAY_DEFAULTS.title);
+  set("evBody", s.body || GIVEAWAY_DEFAULTS.body);
+  const periodEl = document.getElementById("evPeriod");
+  if (periodEl) {
+    const period = (s.period || "").trim();
+    periodEl.textContent = period;
+    periodEl.hidden = !period;
+  }
+}
+
+function openGiveaway() {
+  const s = giveawaySettings();
+  const lines = v => escapeHtml(String(v || "")).replace(/\r?\n/g, "<br>");
+  const block = (k, v) => `<div class="ev-detail-block"><div class="k">${k}</div><div class="v">${lines(v)}</div></div>`;
+  const period = (s.period || "").trim();
+  document.getElementById("giveawayModalBody").innerHTML = `
+    <div class="ev-detail-head">
+      <span class="ev-badge">${escapeHtml(s.badge || GIVEAWAY_DEFAULTS.badge)}</span>
+      ${period ? `<span class="ev-period">${escapeHtml(period)}</span>` : ""}
+    </div>
+    <h3 class="ev-detail-title">${escapeHtml(s.title || GIVEAWAY_DEFAULTS.title)}</h3>
+    <p class="ev-detail-lead">${lines(s.body)}</p>
+    <div class="ev-detail-grid">
+      ${block("🎁 경품", s.prize)}
+      ${block("📅 기간", period || "진행 예정")}
+      ${block("🙋 참여 방법", s.how)}
+    </div>
+    ${s.note ? `<div class="ev-detail-note">${lines(s.note)}</div>` : ""}
+    <div class="ev-board" id="evBoard">
+      <div class="ev-board-head"><span class="ev-board-title">📸 이벤트 참여 게시판</span><span class="ev-board-count">불러오는 중…</span></div>
+      <div class="ev-board-note">사진과 한마디를 남겨 주세요. 게시판을 불러오는 중이에요…</div>
+    </div>
+    <div class="ev-detail-actions">
+      <button type="button" class="btn-primary" onclick="closeGiveaway()">확인했어요</button>
+    </div>
+  `;
+  document.getElementById("giveawayModal").style.display = "flex";
+  const btn = document.querySelector("#giveawayModal .modal-head .chip");
+  if (btn && btn.focus) btn.focus();
+  if (EV_PHOTO && EV_PHOTO.url) { try { URL.revokeObjectURL(EV_PHOTO.url); } catch {} }
+  EV_PHOTO = null;
+  loadEventPosts();
+}
+
+function closeGiveaway() {
+  document.getElementById("giveawayModal").style.display = "none";
+}
+
+/* ---------- 📸 경품 이벤트 참여 게시판 (글 · 사진) ----------
+   · 서버 표: lotto_event_posts (증분 SQL: downloads/로또_경품이벤트_게시판.sql)
+   · 사진: Storage 버킷 lotto-event-photos (공개 읽기 · 로그인 본인 폴더만 쓰기)
+   · 표·버킷이 아직 없을 때(SQL 미실행)는 안내만 보이고 페이지는 그대로 동작합니다. */
+const EVENT_PHOTOS_BUCKET = "lotto-event-photos";
+const EVENT_POST_MAX_TEXT = 300;
+const EVENT_POST_MAX_PHOTO = 4 * 1024 * 1024;   /* 4MB */
+let EV_POSTS = [];
+let EV_BOARD = { loading: false, error: "", notReady: false };  /* notReady: 이번 화면에서 표가 없다고 확인됨 → 다시 묻지 않음 */
+let EV_PHOTO = null;                             /* {blob, url} — 올리기 전에 고른 사진 */
+
+function evBoardErrorText(e) {
+  const code = String((e && e.code) || "");
+  const msg = String((e && e.message) || e || "");
+  const all = code + " " + msg;
+  if (/PGRST205|42P01|schema cache|does not exist|Bucket not found|not_ready/i.test(all)) {
+    return "게시판이 아직 준비되지 않았어요 (관리자 SQL 실행 필요)";
+  }
+  if (/row-level security|42501|permission denied/i.test(all)) return "권한이 없어 — 로그인 상태를 확인해 주세요";
+  if (/maximum allowed size|Payload too large|too large/i.test(all)) return "사진이 너무 커요 — 더 작은 사진으로 올려 주세요";
+  return msg || "알 수 없는 오류";
+}
+
+async function loadEventPosts() {
+  if (EV_BOARD.notReady) { renderGiveawayBoard(); return; }
+  EV_BOARD = { loading: true, error: "", notReady: false };
+  renderGiveawayBoard();
+  if (!SUPABASE_ENABLED) {
+    EV_POSTS = [];
+    EV_BOARD = { loading: false, error: "서버 연결 전이라 게시판은 준비 중이에요", notReady: true };
+    renderGiveawayBoard();
+    return;
+  }
+  try {
+    const sb = await getSB();
+    const { data, error } = await sb.from("lotto_event_posts")
+      .select("id,user_id,author_name,content,image_url,created_at")
+      .order("created_at", { ascending: false })
+      .limit(60);
+    if (error) throw error;
+    EV_POSTS = Array.isArray(data) ? data : [];
+    EV_BOARD = { loading: false, error: "", notReady: false };
+  } catch (e) {
+    EV_POSTS = [];
+    const msg = evBoardErrorText(e);
+    EV_BOARD = { loading: false, error: msg, notReady: /준비되지 않았|서버 연결 전/.test(msg) };
+  }
+  renderGiveawayBoard();
+}
+
+function evPostCardHtml(p) {
+  const me = AUTH.user ? AUTH.user.id : null;
+  const admin = !!(AUTH.profile && AUTH.profile.is_admin);
+  const mine = !!(me && p.user_id === me);
+  const delLabel = mine ? "삭제" : "관리자 삭제";
+  return `<div class="ev-post">
+    <div class="ev-post-head">
+      <span class="ev-post-nick">${escapeHtml(p.author_name || "회원")}</span>
+      <span class="ev-post-date">${escapeHtml(displayDate(p.created_at))}</span>
+      ${(mine || admin) ? `<button type="button" class="ev-post-del" onclick="deleteEventPost('${escapeHtml(String(p.id))}')">${delLabel}</button>` : ""}
+    </div>
+    ${p.image_url ? `<img class="ev-post-img" src="${escapeHtml(p.image_url)}" alt="이벤트 참여 사진" loading="lazy" onclick="showProof(this.src)" />` : ""}
+    ${p.content ? `<div class="ev-post-text">${escapeHtml(p.content)}</div>` : ""}
+  </div>`;
+}
+
+function renderGiveawayBoard() {
+  const box = document.getElementById("evBoard");
+  if (!box) return;
+  const logged = !!AUTH.user;
+  const cnt = EV_POSTS.length;
+  const head = `<div class="ev-board-head">
+      <span class="ev-board-title">📸 이벤트 참여 게시판</span>
+      <span class="ev-board-count">${EV_BOARD.loading ? "불러오는 중…" : `참여 글 ${cnt}개`}</span>
+    </div>`;
+  const compose = logged
+    ? `<div class="ev-form">
+        <textarea id="evPostText" rows="3" maxlength="${EVENT_POST_MAX_TEXT}" placeholder="경품 이벤트에 참여하는 한마디를 남겨 주세요 (${EVENT_POST_MAX_TEXT}자까지)"></textarea>
+        <div class="ev-form-row">
+          <label class="ev-photo-pick">📷 사진 붙이기<input type="file" id="evPostPhoto" accept="image/*" onchange="pickEventPhoto(this)" /></label>
+          <span style="font-size:10.5px;color:var(--ink-sub);">사진은 자동으로 줄여서 올라가요</span>
+          <button type="button" class="ev-post-submit" id="evPostSubmit" onclick="submitEventPost()">📤 올리기</button>
+        </div>
+        <div id="evPhotoPreview">${EV_PHOTO ? `<div class="ev-photo-preview"><img src="${EV_PHOTO.url}" alt="올릴 사진 미리보기" /><span>이 사진으로 올려요</span><button type="button" class="ev-photo-remove" onclick="clearEventPhoto()">빼기</button></div>` : ""}</div>
+      </div>`
+    : `<div class="ev-login-note">🔑 <b>카카오 로그인 후 글·사진을 올릴 수 있어요.</b><br>로그인하면 내 사진과 한마디가 게시판에 남고, 내 글은 언제든 지울 수 있어요.
+        <br><button type="button" class="ev-login-btn" onclick="loginKakao()">💬 카카오 로그인</button>
+      </div>`;
+  const list = EV_BOARD.loading
+    ? `<div class="ev-board-empty">게시판을 불러오는 중이에요…</div>`
+    : (EV_BOARD.error
+      ? `<div class="ev-board-empty">${escapeHtml(EV_BOARD.error)}</div>`
+      : (cnt ? `<div class="ev-posts">${EV_POSTS.map(evPostCardHtml).join("")}</div>`
+        : `<div class="ev-board-empty">아직 올라온 글이 없어요. 첫 번째 참여자가 되어 보세요!</div>`));
+  box.innerHTML = head + compose + list +
+    `<div class="ev-board-note">· 올린 글과 사진은 다른 회원에게 공개됩니다. 개인정보(전화번호·주소)는 올리지 마세요.<br>· 부적절한 글은 작성자 본인 또는 관리자가 지울 수 있어요.</div>`;
+}
+
+function pickEventPhoto(input) {
+  const file = input && input.files && input.files[0];
+  if (!file) return;
+  if (!/^image\//.test(file.type)) { showToast("사진 파일만 붙일 수 있어요."); input.value = ""; return; }
+  const reader = new FileReader();
+  reader.onerror = () => showToast("사진을 읽지 못했어요.");
+  reader.onload = () => {
+    const img = new Image();
+    img.onerror = () => showToast("사진을 읽지 못했어요.");
+    img.onload = () => {
+      try {
+        const MAX = 1200;
+        const scale = Math.min(1, MAX / Math.max(img.width || 1, img.height || 1));
+        const w = Math.max(1, Math.round((img.width || 1) * scale));
+        const h = Math.max(1, Math.round((img.height || 1) * scale));
+        const cv = document.createElement("canvas");
+        cv.width = w; cv.height = h;
+        cv.getContext("2d").drawImage(img, 0, 0, w, h);
+        cv.toBlob(blob => {
+          if (!blob) { showToast("사진을 읽지 못했어요."); return; }
+          if (blob.size > EVENT_POST_MAX_PHOTO) { showToast("사진 용량이 너무 커요 (4MB 이하로 줄여 주세요)"); return; }
+          clearEventPhoto(true);
+          EV_PHOTO = { blob, url: URL.createObjectURL(blob) };
+          renderEventPhotoPreview();
+        }, "image/jpeg", 0.82);
+      } catch (e) {
+        showToast("사진을 읽지 못했어요.");
+      }
+    };
+    img.src = String(reader.result || "");
+  };
+  reader.readAsDataURL(file);
+  input.value = "";
+}
+
+function renderEventPhotoPreview() {
+  const box = document.getElementById("evPhotoPreview");
+  if (!box) return;
+  box.innerHTML = EV_PHOTO
+    ? `<div class="ev-photo-preview"><img src="${EV_PHOTO.url}" alt="올릴 사진 미리보기" /><span>이 사진으로 올려요</span><button type="button" class="ev-photo-remove" onclick="clearEventPhoto()">빼기</button></div>`
+    : "";
+}
+
+function clearEventPhoto(keepForNext) {
+  if (EV_PHOTO && EV_PHOTO.url) { try { URL.revokeObjectURL(EV_PHOTO.url); } catch {} }
+  EV_PHOTO = null;
+  if (!keepForNext) renderEventPhotoPreview();
+}
+
+async function submitEventPost() {
+  if (!AUTH.user) { showToast("카카오 로그인 후 글·사진을 올릴 수 있어요."); return; }
+  const ta = document.getElementById("evPostText");
+  const content = (ta ? ta.value : "").trim().slice(0, EVENT_POST_MAX_TEXT);
+  if (!content && !EV_PHOTO) { showToast("글을 쓰거나 사진을 한 장 붙여 주세요."); return; }
+  const btn = document.getElementById("evPostSubmit");
+  if (btn) { btn.disabled = true; btn.textContent = "올리는 중…"; }
+  try {
+    const sb = await getSB();
+    if (!sb) throw new Error("서버 연결 전이라 게시판에 올릴 수 없어요");
+    let imageUrl = "";
+    if (EV_PHOTO) {
+      const path = `${AUTH.user.id}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
+      const up = await sb.storage.from(EVENT_PHOTOS_BUCKET).upload(path, EV_PHOTO.blob, { contentType: "image/jpeg", upsert: false });
+      if (up && up.error) throw up.error;
+      const pub = sb.storage.from(EVENT_PHOTOS_BUCKET).getPublicUrl(path);
+      imageUrl = (pub && pub.data && pub.data.publicUrl) || "";
+    }
+    const ins = await sb.from("lotto_event_posts").insert({
+      user_id: AUTH.user.id,
+      author_name: currentNick() || "회원",
+      content,
+      image_url: imageUrl || null
+    });
+    if (ins && ins.error) throw ins.error;
+    if (ta) ta.value = "";
+    clearEventPhoto();
+    showToast("📤 이벤트 게시판에 올렸어요");
+    await loadEventPosts();
+  } catch (e) {
+    showToast("올리지 못했어요: " + evBoardErrorText(e));
+    if (btn) { btn.disabled = false; btn.textContent = "📤 올리기"; }
+  }
+}
+
+async function deleteEventPost(id) {
+  if (!id) return;
+  const p = (EV_POSTS || []).filter(x => String(x.id) === String(id))[0];
+  const admin = !!(AUTH.profile && AUTH.profile.is_admin);
+  const mine = !!(AUTH.user && p && p.user_id === AUTH.user.id);
+  if (!mine && !admin) { showToast("내 글만 지울 수 있어요."); return; }
+  if (!confirm(mine ? "이 글을 지울까요?" : "관리자 권한으로 이 글을 지울까요?")) return;
+  try {
+    const sb = await getSB();
+    const { error } = await sb.from("lotto_event_posts").delete().eq("id", id);
+    if (error) throw error;
+    EV_POSTS = EV_POSTS.filter(x => String(x.id) !== String(id));
+    renderGiveawayBoard();
+    showToast("🗑️ 글을 지웠어요");
+  } catch (e) {
+    showToast("지우지 못했어요: " + evBoardErrorText(e));
+  }
+}
+
+/* 관리자 > 「🎁 경품 이벤트 배너」 — 홈 이벤트 칸 ON/OFF · 문구 수정 */
+function giveawayAdminCard() {
+  const s = giveawaySettings();
+  return `<div class="adm-card ev-adm" id="admGiveawayCard">
+    <h4>🎁 경품 이벤트 배너 <span style="font-weight:500;font-size:11px;color:var(--ink-sub);">홈 이벤트 칸 켜기/끄기 · 문구 수정</span></h4>
+    <div class="ev-adm-switch">
+      <label class="ev-switch"><input type="checkbox" id="evAdminOn" ${s.on ? "checked" : ""} onchange="toggleGiveawayEvent(this.checked)" aria-label="홈 화면에 경품 이벤트 칸 표시" /> 홈 화면에 이벤트 칸 표시</label>
+      <span class="dep-status ${s.on ? "approved" : "rejected"}">${s.on ? "지금 보임" : "지금 숨김"}</span>
+    </div>
+    <label>제목<input type="text" id="evAdminTitle" maxlength="40" value="${escapeHtml(s.title)}" placeholder="오픈 기념 경품 이벤트" /></label>
+    <label>기간 배지<input type="text" id="evAdminPeriod" maxlength="30" value="${escapeHtml(s.period)}" placeholder="진행 예정 / ~12.31까지" /></label>
+    <label>홈 설명<textarea id="evAdminBody" rows="3" maxlength="220" placeholder="홈 이벤트 칸에 들어갈 한두 줄">${escapeHtml(s.body)}</textarea></label>
+    <label>경품 안내 (상세창)<textarea id="evAdminPrize" rows="2" maxlength="220" placeholder="예: 1등 로또 용돈 10만 원 · 2등 문화상품권">${escapeHtml(s.prize)}</textarea></label>
+    <label>참여 방법 (상세창)<textarea id="evAdminHow" rows="3" maxlength="320" placeholder="누가·어떻게 참여하고 추첨하는지">${escapeHtml(s.how)}</textarea></label>
+    <div class="ev-adm-actions">
+      <button type="button" class="adm-mini adm" onclick="saveGiveawayEvent()">💾 저장 · 홈에 바로 반영</button>
+      <button type="button" class="adm-mini" onclick="resetGiveawayEvent()">기본 문구로</button>
+      <button type="button" class="adm-mini" onclick="openGiveaway()">👀 상세창 미리보기</button>
+    </div>
+    <div class="adm-note" style="margin-top:8px;">저장하면 이 브라우저의 홈 화면에 바로 반영돼요. 여기서 바꾼 문구는 <b>관리자 기기 설정</b>이라 내 화면에 먼저 보이는 값이고, 방문자 모두에게 똑같이 보이게 하려면 그 문구를 말씀해 주세요 — 코드에 넣어 배포해 드립니다.</div>
+  </div>`;
+}
+
+function saveGiveawayEvent() {
+  const get = id => { const el = document.getElementById(id); return el ? el.value : ""; };
+  saveGiveawaySettings({
+    title: get("evAdminTitle").trim() || GIVEAWAY_DEFAULTS.title,
+    period: get("evAdminPeriod").trim(),
+    body: get("evAdminBody").trim() || GIVEAWAY_DEFAULTS.body,
+    prize: get("evAdminPrize").trim() || GIVEAWAY_DEFAULTS.prize,
+    how: get("evAdminHow").trim() || GIVEAWAY_DEFAULTS.how
+  });
+  renderGiveawayBanner();
+  renderAdminPanel();
+  showToast("🎁 경품 이벤트 문구를 저장했어요 · 홈에 바로 반영됩니다");
+}
+
+function toggleGiveawayEvent(on) {
+  saveGiveawaySettings({ on: !!on });
+  renderGiveawayBanner();
+  renderAdminPanel();
+  showToast(on ? "🎁 경품 이벤트 칸을 켰어요 — 홈 화면에 보입니다" : "🎁 경품 이벤트 칸을 껐어요 — 홈에서 숨겼습니다");
+}
+
+function resetGiveawayEvent() {
+  try { localStorage.removeItem(LS_GIVEAWAY); } catch {}
+  renderGiveawayBanner();
+  renderAdminPanel();
+  showToast("기본 문구로 되돌렸어요");
+}
+
 /* ---------- 약관 모달 ---------- */
 const LEGAL_TABS = {
   terms: "이용약관",
@@ -2901,6 +3572,7 @@ document.addEventListener("keydown", e => {
   if (e.key !== "Escape") return;
   const m = document.getElementById("legalModal");
   if (m && m.style.display !== "none") closeLegal();
+  if (isModalOpen("giveawayModal")) closeGiveaway();
 });
 
 function startTrial() {
@@ -3761,6 +4433,7 @@ function renderAdminPanel() {
         🛡️ 관리자로 지정하거나 ♾️ 평생 무료를 주면 그 회원은 만료일과 상관없이 모든 기능을 무제한으로 씁니다. 목록은 최근 가입 300명까지 보이고, <b>전체 회원 수는 위의 「전체 회원」 숫자</b>가 정확합니다.
       </div>
     </div>
+    ${giveawayAdminCard()}
     <div class="adm-card">
       <h4>🏆 추천인 TOP 10 <span style="font-weight:500;font-size:11px;color:var(--ink-sub);">실제 가입 수 기준</span></h4>
       ${top.length ? top.map((r, i) => `
@@ -5382,6 +6055,7 @@ renderTopWinBoard();
 renderWebAllWinBoard();
 syncPhoneInputs();
 refreshSmsLinks();
+renderGiveawayBanner();
 initAccount();
 
 // 문자 앱에서 돌아오면 나눠 보내기 창의 ✓ 보냄 표시를 다시 그립니다.

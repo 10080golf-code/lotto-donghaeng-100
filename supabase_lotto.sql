@@ -764,3 +764,71 @@ create policy "lotto proofs owner delete" on storage.objects
 --     · 바뀐 뒤에는 그 회원이 예전에 보낸 초대 링크(?ref=옛코드)는 동작하지 않습니다.
 -- ============================================================================
 -- update public.lotto_profiles set referral_code = public.lotto_gen_code();
+
+-- ============================================================================
+--  10. 🎁 경품 이벤트 참여 게시판 (2026-12-10 추가 · 다시 실행해도 안전)
+--      · 증분 파일: downloads/로또_경품이벤트_게시판.sql 과 같은 내용입니다.
+--      · 이미 표·버킷이 있으면 그대로 두고 정책·권한만 다시 맞춥니다.
+-- ============================================================================
+create table if not exists public.lotto_event_posts (
+  id          uuid primary key default gen_random_uuid(),
+  user_id     uuid not null references auth.users (id) on delete cascade,
+  author_name text not null default '회원',
+  content     text not null default '',
+  image_url   text,
+  created_at  timestamptz not null default now(),
+  constraint lotto_event_posts_content_len check (char_length(content) <= 1000)
+);
+
+create index if not exists lotto_event_posts_created_at_idx
+  on public.lotto_event_posts (created_at desc);
+
+alter table public.lotto_event_posts enable row level security;
+
+drop policy if exists lotto_event_posts_read on public.lotto_event_posts;
+create policy lotto_event_posts_read on public.lotto_event_posts
+  for select using (true);
+
+drop policy if exists lotto_event_posts_insert on public.lotto_event_posts;
+create policy lotto_event_posts_insert on public.lotto_event_posts
+  for insert to authenticated with check (user_id = auth.uid());
+
+drop policy if exists lotto_event_posts_delete on public.lotto_event_posts;
+create policy lotto_event_posts_delete on public.lotto_event_posts
+  for delete to authenticated
+  using (user_id = auth.uid() or public.lotto_is_admin());
+
+revoke all on public.lotto_event_posts from anon, authenticated;
+grant select on public.lotto_event_posts to anon, authenticated;
+grant insert (user_id, author_name, content, image_url) on public.lotto_event_posts to authenticated;
+grant delete on public.lotto_event_posts to authenticated;
+
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values (
+  'lotto-event-photos', 'lotto-event-photos', true, 5242880,
+  array['image/jpeg', 'image/png', 'image/webp', 'image/gif']
+)
+on conflict (id) do update
+  set public = true,
+      file_size_limit = 5242880,
+      allowed_mime_types = array['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+
+drop policy if exists "lotto event photos read" on storage.objects;
+create policy "lotto event photos read" on storage.objects
+  for select using (bucket_id = 'lotto-event-photos');
+
+drop policy if exists "lotto event photos insert" on storage.objects;
+create policy "lotto event photos insert" on storage.objects
+  for insert to authenticated
+  with check (
+    bucket_id = 'lotto-event-photos'
+    and (storage.foldername(name))[1] = auth.uid()::text
+  );
+
+drop policy if exists "lotto event photos delete" on storage.objects;
+create policy "lotto event photos delete" on storage.objects
+  for delete to authenticated
+  using (
+    bucket_id = 'lotto-event-photos'
+    and ((storage.foldername(name))[1] = auth.uid()::text or public.lotto_is_admin())
+  );

@@ -18,7 +18,8 @@
         { id: 'u-2', nickname: '나그네', email: 'b@test.kr', referral_code: 'B2345', is_admin: false,
           membership_until: null, created_at: '2026-12-01T02:00:00.000Z' }
       ],
-      deposits: []
+      deposits: [],
+      posts: []
     };
   }
   var DB = seed();
@@ -31,7 +32,7 @@
   }
 
   var state = {
-    DB: DB, calls: [], user: DB.user, noNickRpc: false,
+    DB: DB, calls: [], user: DB.user, noNickRpc: false, noPostsTable: false,
     login: function (id) {
       var m = DB.members.filter(function (x) { return x.id === (id || 'u-1'); })[0];
       state.user = { id: m.id, email: m.email, user_metadata: { nickname: m.nickname } };
@@ -59,7 +60,10 @@
   }
 
   function table(name) {
-    return name === 'lotto_profiles' ? DB.members : (name === 'lotto_deposit_requests' ? DB.deposits : []);
+    if (name === 'lotto_profiles') return DB.members;
+    if (name === 'lotto_deposit_requests') return DB.deposits;
+    if (name === 'lotto_event_posts') return DB.posts;
+    return [];
   }
 
   function query(name) {
@@ -88,6 +92,13 @@
   }
 
   function run(q) {
+    /* 경품 게시판 표가 아직 없는 서버(SQL 미실행)를 흉내 냅니다 — __MOCK__.noPostsTable = true */
+    if (q.table === 'lotto_event_posts' && state.noPostsTable) {
+      return { data: null, count: null, error: {
+        code: 'PGRST205',
+        message: "Could not find the table 'public.lotto_event_posts' in the schema cache"
+      } };
+    }
     var list = table(q.table).filter(function (r) { return sameRow(r, q.filters); });
     if (q.opts && q.opts.head) return { data: null, count: list.length, error: null };
     if (q.mode === 'update') {
@@ -100,9 +111,21 @@
       save();
       return { data: null, count: changed, error: null };
     }
-    if (q.mode === 'insert') { table(q.table).push(q.payload); save(); return { data: q.payload, error: null }; }
+    if (q.mode === 'insert') {
+      var row = Array.isArray(q.payload) ? q.payload[0] : q.payload;
+      row = Object.assign({
+        id: 'mock-' + (table(q.table).length + 1) + '-' + Date.now(),
+        created_at: new Date().toISOString()
+      }, row || {});
+      table(q.table).push(row);
+      save();
+      return { data: row, error: null };
+    }
     if (q.mode === 'delete') {
-      DB.deposits = DB.deposits.filter(function (r) { return !sameRow(r, q.filters); });
+      var keep = table(q.table).filter(function (r) { return !sameRow(r, q.filters); });
+      if (q.table === 'lotto_deposit_requests') DB.deposits = keep;
+      else if (q.table === 'lotto_event_posts') DB.posts = keep;
+      else if (q.table === 'lotto_profiles') DB.members = keep;
       save();
       return { data: null, error: null };
     }
