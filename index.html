@@ -1884,7 +1884,7 @@
         <input type="tel" id="phoneInputGen" inputmode="numeric" autocomplete="tel" maxlength="15" placeholder="010-1234-5678" aria-label="내 휴대폰 번호" />
         <button type="button" class="phone-save" onclick="savePhone('gen')">저장</button>
       </div>
-      <div class="phone-hint">번호를 저장해 두면 <b>📱 문자</b> 버튼 한 번에 받는 사람과 로또 번호가 채워진 문자 앱이 바로 열려요. 번호는 이 휴대폰(브라우저)에만 저장되고 서버로 보내지 않아요. 비우고 저장하면 삭제돼요. <b>게임이 7개를 넘으면 7게임씩 1차·2차·3차로 나눠 보내요.</b></div>
+      <div class="phone-hint">번호를 저장해 두면 <b>📱 문자</b> 버튼 한 번에 받는 사람과 로또 번호가 채워진 문자 앱이 바로 열려요. 번호는 이 휴대폰(브라우저)에만 저장되고 서버로 보내지 않아요. 비우고 저장하면 삭제돼요. <b>게임이 35개(7장)를 넘으면 7장(35게임)씩 1차·2차·3차로 나눠 보내요.</b></div>
     </div>
     <div id="topWinBoard"></div>
     <div id="webAllWinBoard"></div>
@@ -2359,7 +2359,7 @@
 <div id="smsSplitModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.55);z-index:106;padding:16px;align-items:center;justify-content:center;" onclick="if(event.target===this)closeSmsSplit()">
   <div style="background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:16px;max-width:520px;width:100%;max-height:86vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:var(--shadow);">
     <div style="padding:12px 14px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:8px;">
-      <strong id="smsSplitTitle" style="font-size:14px;">📱 7게임씩 나눠 보내기</strong>
+      <strong id="smsSplitTitle" style="font-size:14px;">📱 7장씩 나눠 보내기</strong>
       <button type="button" class="chip" style="padding:4px 10px;" onclick="closeSmsSplit()">닫기</button>
     </div>
     <div id="smsSplitHint" style="padding:10px 14px 0;font-size:12px;line-height:1.55;color:var(--ink-sub);"></div>
@@ -2414,12 +2414,34 @@ function buildSmsHref(body) {
   return isIosDevice() ? `sms:${d}&body=${enc}` : `sms:${d}?body=${enc}`;
 }
 
-/* ---------- 문자 7게임씩 나누기 ----------
-   문자 앱은 긴 본문을 자르거나 보내지 못합니다(20게임 중 8게임까지만 들어가는 증상).
-   한 통에 SMS_CHUNK_SIZE게임까지만 넣고, 넘으면 1차·2차·3차 버튼으로 나눠 보냅니다. */
-const SMS_CHUNK_SIZE = 7;
+/* ---------- 문자 7장(35게임)씩 나누기 ----------
+   로또 1장 = 5게임입니다. 문자 앱은 긴 본문을 잘라 8장(40게임)까지만 들어가고 9장부터 잘리므로,
+   한 통에 7장(SMS_CHUNK_SIZE = 35게임)까지만 넣고 넘으면 1차·2차·3차 버튼으로 나눠 보냅니다.
+   20장(100게임)이면 1~7장 · 8~14장 · 15~20장 세 통입니다. */
+const GAMES_PER_SHEET = 5;                    // 로또 1장 = 5게임
+const SMS_SHEETS_PER_CHUNK = 7;               // 한 통에 7장
+const SMS_CHUNK_SIZE = GAMES_PER_SHEET * SMS_SHEETS_PER_CHUNK;  // 35게임
 const LS_SMS_SENT = "lotto_sms_sent_chunks_v1";
 let SMS_SPLIT = null;
+
+// 게임 수 → 장 수(1장 = 5게임, 끝자리가 남아도 1장으로 셉니다).
+function sheetsOf(gameCount) { return Math.ceil(gameCount / GAMES_PER_SHEET); }
+
+// 게임 번호 범위를 "1~7장" 처럼 장 단위로 읽히게 만듭니다.
+function smsSheetText(from, to) {
+  const s1 = Math.floor((from - 1) / GAMES_PER_SHEET) + 1;
+  const s2 = Math.floor((to - 1) / GAMES_PER_SHEET) + 1;
+  return s1 === s2 ? `${s1}장` : `${s1}~${s2}장`;
+}
+
+// "1차 · 1~7장 (35게임)" — 5게임이 덜 찬 끝 통은 게임 번호도 함께 적습니다.
+function smsChunkLabel(c) {
+  const txt = smsSheetText(c.from, c.to);
+  const aligned = (c.from - 1) % GAMES_PER_SHEET === 0 && c.to % GAMES_PER_SHEET === 0;
+  return aligned
+    ? `${c.no}차 · ${txt} (${c.games.length}게임)`
+    : `${c.no}차 · ${txt} ${c.from}~${c.to}번 · ${c.games.length}게임`;
+}
 
 function smsChunks(games) {
   const out = [];
@@ -2434,11 +2456,11 @@ function smsChunks(games) {
   return out;
 }
 
-// 문자 본문 — 머리말은 짧게(글자 수 제한 대비), 게임은 "1: 03 11 17 25 32 41" 형식.
+// 문자 본문 — 머리말은 장 단위로 짧게, 게임은 "1: 03 11 17 25 32 41" 형식.
 function smsHeader(ctx, chunk, chunkTotal) {
   const tag = ctx.tag ? ` ${ctx.tag}` : "";
-  if (chunkTotal > 1) return `[동행수100${tag} ${chunk.from}~${chunk.to}번]`;
-  return `[동행수100${tag} ${ctx.games.length}게임]`;
+  if (chunkTotal > 1) return `[동행수100${tag} ${smsSheetText(chunk.from, chunk.to)}]`;
+  return `[동행수100${tag} ${smsSheetText(1, ctx.games.length)}]`;
 }
 
 function buildSmsChunkText(ctx, chunk, chunkTotal) {
@@ -2489,7 +2511,7 @@ function smsSentNos(sig) {
   return [];
 }
 
-// 앵커 미리보기·길게 누르기로 열어도 1차(7게임)만 들어가도록 첫 통 본문을 넣습니다.
+// 앵커 미리보기·길게 누르기로 열어도 1차(7장·35게임)만 들어가도록 첫 통 본문을 넣습니다.
 function smsFirstChunkHref(kind, arg) {
   const ctx = smsContext(kind, arg);
   if (!ctx) return "sms:?body=";
@@ -2539,7 +2561,7 @@ function refreshSmsLinks() {
     const chunks = ctx ? smsChunks(ctx.games) : [];
     exportLink.href = chunks.length ? smsFirstChunkHref("export") : "sms:?body=";
     exportLink.textContent = chunks.length > 1
-      ? `📱 문자 ${SMS_CHUNK_SIZE}게임씩 ${chunks.length}번 나눠 보내기 (${ctx.games.length}게임)`
+      ? `📱 문자 ${SMS_SHEETS_PER_CHUNK}장씩 ${chunks.length}번 나눠 보내기 (${sheetsOf(ctx.games.length)}장 · ${ctx.games.length}게임)`
       : "📱 내 폰 문자로 보내기 (무료)";
   }
   const threeLink = document.getElementById("smsThreeLink");
@@ -2549,7 +2571,7 @@ function refreshSmsLinks() {
   updateSavedPickBtn();
 }
 
-// 나눠 보내기 창 — 1차·2차·3차 버튼을 순서대로 누르면 한 번에 7게임(마지막은 나머지)만 문자에 들어갑니다.
+// 나눠 보내기 창 — 1차·2차·3차 버튼을 순서대로 누르면 한 번에 7장·35게임(마지막은 나머지)만 문자에 들어갑니다.
 function openSmsSplit(kind, arg) {
   const ctx = smsContext(kind, arg);
   if (!ctx) {
@@ -2571,9 +2593,9 @@ function renderSmsSplit() {
   const { chunks, sig, games } = SMS_SPLIT;
   const sent = new Set(smsSentNos(sig));  const phone = storedPhone();
   document.getElementById("smsSplitTitle").textContent =
-    `📱 ${games.length}게임 · ${SMS_CHUNK_SIZE}게임씩 ${chunks.length}번 나눠 보내기`;
+    `📱 ${sheetsOf(games.length)}장 · ${SMS_SHEETS_PER_CHUNK}장씩 ${chunks.length}번 나눠 보내기`;
   document.getElementById("smsSplitHint").innerHTML =
-    `문자 앱이 긴 본문을 자르지 않도록 <b>한 통에 ${SMS_CHUNK_SIZE}게임씩</b> 나눴어요. <b>1차부터 차례로</b> 누르면 돼요. 보낸 통은 ✓로 표시돼요.<br>` +
+    `문자 앱이 긴 본문을 잘라 8장(40게임)부터는 들어가지 않아, <b>한 통에 ${SMS_SHEETS_PER_CHUNK}장(${SMS_CHUNK_SIZE}게임)씩</b> 나눴어요. <b>1차부터 차례로</b> 누르면 돼요. 보낸 통은 ✓로 표시돼요.<br>` +
     (phone
       ? `받는 사람 <b>${formatPhone(phone)}</b> (저장된 번호)`
       : `받는 사람은 문자 앱에서 직접 고르면 돼요. 첫 화면에서 내 번호를 저장하면 자동으로 채워져요.`);
@@ -2582,7 +2604,7 @@ function renderSmsSplit() {
     return `
       <div class="sms-chunk-row" data-chunk="${c.no}" style="display:grid;grid-template-columns:1fr auto;gap:6px;align-items:center;">
         <a class="btn-sec btn-sms" href="${buildSmsHref(buildSmsChunkText(SMS_SPLIT, c, chunks.length))}" onclick="return markSmsChunkSent(${c.no})" style="display:flex;justify-content:space-between;gap:8px;text-decoration:none;padding:11px 12px;">
-          <span>📱 ${c.no}차 · ${c.from}~${c.to}번 (${c.games.length}게임)</span>
+          <span>📱 ${smsChunkLabel(c)}</span>
           <span class="chunk-state" style="font-size:11px;font-weight:700;color:${done ? "var(--teal)" : "var(--ink-sub)"};">${done ? "✓ 보냄" : "보내기"}</span>
         </a>
         <button type="button" class="chip" style="padding:7px 10px;font-size:11px;" onclick="copySmsChunk(${c.no})">복사</button>
@@ -4589,7 +4611,7 @@ function updateSavedPickBtn() {
     return;
   }
   link.textContent = cnt > SMS_CHUNK_SIZE
-    ? `📱 선택한 ${cnt}게임 · ${SMS_CHUNK_SIZE}게임씩 ${Math.ceil(cnt / SMS_CHUNK_SIZE)}번 나눠 보내기`
+    ? `📱 선택한 ${cnt}게임 · ${SMS_SHEETS_PER_CHUNK}장씩 ${Math.ceil(cnt / SMS_CHUNK_SIZE)}번 나눠 보내기`
     : `📱 선택한 ${cnt}게임 문자로 보내기 (무료)`;
   link.href = smsFirstChunkHref("selected");
   link.style.opacity = "1";

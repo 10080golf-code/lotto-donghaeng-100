@@ -1,17 +1,19 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-로또 동행수 100 · 문자 7게임씩 나눠 보내기 점검
-------------------------------------------------
-문자 앱이 긴 본문을 자르는 문제(20게임 중 8게임까지만 전달)를 7게임 단위 분할로 해결했는지 확인합니다.
+로또 동행수 100 · 문자 7장(35게임)씩 나눠 보내기 점검
+------------------------------------------------------
+로또 1장 = 5게임입니다. 문자 앱이 8장(40게임)까지는 들어가고 9장부터 잘리므로,
+한 통에 7장(35게임)씩 나눠 보내는지 확인합니다.
 
     LD_LIBRARY_PATH=/workspace/.libs python3 test/test_sms_split.py
 
 확인하는 것
-  · 100게임(20장) → 「문자 7게임씩 15번 나눠 보내기」 버튼 · 1차 본문은 1~7번만
-  · 나눠 보내기 창: 통마다 7게임(마지막은 나머지) · 번호가 1번부터 이어짐 · 실제 번호 일치
-  · 한 통 본문 길이가 220자 이하(문자 앱이 자르지 않는 범위)
-  · 20게임(내 저장번호 20개 체크) → 1~7 / 8~14 / 15~20 세 통
+  · 100게임(20장) → 「문자 7장씩 3번 나눠 보내기 (20장 · 100게임)」 버튼 · 1차 미리보기는 1~7장 35게임
+  · 나눠 보내기 창: 1차 1~7장(35) · 2차 8~14장(35) · 3차 15~20장(30) · 번호가 1번부터 이어짐
+  · 한 통 본문이 35게임·1,000자 이하(8장에서 잘리던 40게임보다 짧게)
+  · 50게임(10장) → 2통 (1~7장 · 8~10장)
+  · 내 저장번호 40개 체크 → 2통(35 + 5) · 35개·20개 체크 → 나누지 않고 한 통
   · 5게임(1장)은 나누지 않고 한 번에 · 3끝수·1끝수 문자도 그대로 한 통
   · 보낸 통은 ✓ 보냄으로 남고 창을 다시 열어도 유지
   · 아이폰은 sms:번호&body=, 안드로이드는 sms:번호?body=
@@ -30,6 +32,7 @@ from playwright.sync_api import sync_playwright
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 PORT = 8919
 PHONE = "01037710880"
+CHUNK = 35  # 한 통 = 7장 = 35게임
 
 # 서버 키를 비운 정적 모드로 엽니다(외부 CDN 실패로 생기는 콘솔 잡음 방지).
 CONFIG_JS = """window.LOTTO_CONFIG = {
@@ -70,6 +73,15 @@ def body_games(body):
     return out
 
 
+def gen_games(n):
+    """1~45 안에서 서로 다른 6개짜리 게임 n개 (화면·저장용 시험 데이터)."""
+    out = []
+    for i in range(n):
+        nums = sorted({((i * 3 + k * 7) % 45) + 1 for k in range(6)})
+        out.append(nums)
+    return out
+
+
 def wait_ready(page):
     page.wait_for_function("typeof CURRENT_GAMES !== 'undefined' && CURRENT_GAMES.length > 0", timeout=15000)
     page.wait_for_timeout(300)
@@ -88,16 +100,25 @@ def seed_storage(page, storage):
     wait_ready(page)
 
 
+def rows_info(page):
+    return page.evaluate(
+        """() => [...document.querySelectorAll('#smsSplitList .sms-chunk-row')].map(r => ({
+             no: Number(r.dataset.chunk),
+             label: r.querySelector('a').innerText.replace(/\\n/g, ' '),
+             href: r.querySelector('a').getAttribute('href'),
+             onclick: r.querySelector('a').getAttribute('onclick')
+           }))"""
+    )
+
+
 def main():
     socketserver.TCPServer.allow_reuse_address = True
     httpd = socketserver.TCPServer(("127.0.0.1", PORT), Handler)
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
 
-    saved20 = {
-        "nums": [[i, i + 7, i + 14, i + 21, i + 28, i + 35] for i in range(1, 21)]
-    }
+    saved40 = gen_games(40)
     saved_games_js = json.dumps(
-        [{"nums": n, "roundTarget": 1254, "at": "2026-12-10"} for n in saved20["nums"]],
+        [{"nums": n, "roundTarget": 1254, "at": "2026-12-10"} for n in saved40],
         ensure_ascii=False,
     )
 
@@ -115,46 +136,40 @@ def main():
 
         # ---------------- 100게임(20장) 기본 화면 ----------------
         label = page.locator("#smsSendLink").inner_text()
-        check("100게임 — 버튼이 '7게임씩 15번' 안내", "15번" in label and "100게임" in label, label)
+        check("100게임 — 버튼이 '7장씩 3번 · 20장 · 100게임' 안내",
+              "7장씩" in label and "3번" in label and "20장" in label and "100게임" in label, label)
         href = page.get_attribute("#smsSendLink", "href")
         check("100게임 — 안드로이드 sms:01037710880?body=", href.startswith(f"sms:{PHONE}?body="), href[:40])
-        first = body_games(sms_body(href))
-        check("100게임 — 1차 미리보기 본문은 7게임", len(first) == 7, len(first))
-        check("100게임 — 1차는 1번부터", sms_body(href).split("\n")[1].startswith("1: "), sms_body(href)[:60])
+        first_body = sms_body(href)
+        first = body_games(first_body)
+        check("100게임 — 1차 미리보기 본문은 35게임(7장)", len(first) == 35, len(first))
+        check("100게임 — 1차 머리말이 '[동행수100 1254회 1~7장]'",
+              first_body.split("\n")[0] == "[동행수100 1254회 1~7장]", first_body.split("\n")[0])
+        check("100게임 — 1차는 1번부터", first_body.split("\n")[1].startswith("1: "), first_body.split("\n")[1])
 
         page.click("#smsSendLink")
         page.wait_for_timeout(400)
         check("나눠 보내기 창 — 열림",
               page.evaluate("getComputedStyle(document.getElementById('smsSplitModal')).display") == "flex")
         rows = page.locator("#smsSplitList .sms-chunk-row")
-        check("나눠 보내기 창 — 100게임이면 15통", rows.count() == 15, rows.count())
-        check("나눠 보내기 창 — 제목에 15번",
-              "15번" in page.locator("#smsSplitTitle").inner_text(),
-              page.locator("#smsSplitTitle").inner_text())
+        check("나눠 보내기 창 — 100게임이면 3통", rows.count() == 3, rows.count())
+        title = page.locator("#smsSplitTitle").inner_text()
+        check("나눠 보내기 창 — 제목 '📱 20장 · 7장씩 3번 나눠 보내기'",
+              "20장" in title and "7장씩" in title and "3번" in title, title)
 
         games = page.evaluate("CURRENT_GAMES.map(g => g.nums)")
-        row_info = page.evaluate(
-            """() => [...document.querySelectorAll('#smsSplitList .sms-chunk-row')].map(r => ({
-                 no: Number(r.dataset.chunk),
-                 label: r.querySelector('a').innerText.replace(/\\n/g, ' '),
-                 href: r.querySelector('a').getAttribute('href'),
-                 onclick: r.querySelector('a').getAttribute('onclick')
-               }))"""
-        )
+        row_info = rows_info(page)
         sizes = [len(body_games(sms_body(r["href"]))) for r in row_info]
-        check("나눠 보내기 창 — 통마다 7게임 이하", max(sizes) <= 7, sizes[:5])
-        check("나눠 보내기 창 — 앞 14통은 7게임, 마지막은 2게임",
-              sizes[:14] == [7] * 14 and sizes[14] == 2, sizes)
+        check("나눠 보내기 창 — 통마다 35게임(7장) 이하", max(sizes) <= CHUNK, sizes)
+        check("나눠 보내기 창 — 35 / 35 / 30게임", sizes == [35, 35, 30], sizes)
 
-        # 본문 번호가 실제 게임과 1:1로 맞는지 (1차·2차·8차·마지막)
-        ok_nums = True
-        detail = ""
+        # 본문 번호가 실제 게임과 1:1로 맞는지 (모든 통)
+        ok_nums, detail = True, ""
         for r in row_info:
             got = body_games(sms_body(r["href"]))
-            start = (r["no"] - 1) * 7
-            if got != games[start:start + 7]:
-                ok_nums = False
-                detail = f"{r['no']}차 불일치"
+            start = (r["no"] - 1) * CHUNK
+            if got != games[start:start + CHUNK]:
+                ok_nums, detail = False, f"{r['no']}차 불일치"
                 break
         check("나눠 보내기 창 — 통별 번호가 화면 번호와 일치", ok_nums, detail)
 
@@ -162,24 +177,29 @@ def main():
         idx_ok = True
         for r in row_info:
             lines = [l for l in sms_body(r["href"]).split("\n")[1:] if l.strip()]
-            start = (r["no"] - 1) * 7 + 1
+            start = (r["no"] - 1) * CHUNK + 1
             want = [f"{start + i}: " for i in range(len(lines))]
-            got = [l[:len(w):] for l, w in zip(lines, want)]
+            got = [l[:len(w)] for l, w in zip(lines, want)]
             if got != want:
                 idx_ok = False
                 break
         check("나눠 보내기 창 — 번호가 1번부터 이어짐", idx_ok, row_info[1]["href"][:60])
 
-        longest = max(len(b) for b in (sms_body(r["href"]) for r in row_info))
-        check("나눠 보내기 창 — 한 통 본문 220자 이하", longest <= 220, longest)
-        check("나눠 보내기 창 — 라벨 1차 1~7번 7게임",
-              "1차" in row_info[0]["label"] and "1~7번" in row_info[0]["label"] and "7게임" in row_info[0]["label"],
+        bodies = [sms_body(r["href"]) for r in row_info]
+        longest = max(len(b) for b in bodies)
+        check("나눠 보내기 창 — 한 통 본문 1,000자 이하(40게임에서 잘리던 분량보다 짧게)",
+              longest <= 1000, longest)
+        check("나눠 보내기 창 — 3차 머리말 '[동행수100 1254회 15~20장]'",
+              bodies[2].split("\n")[0] == "[동행수100 1254회 15~20장]", bodies[2].split("\n")[0])
+        check("나눠 보내기 창 — 라벨 1차 1~7장 35게임",
+              "1차" in row_info[0]["label"] and "1~7장" in row_info[0]["label"] and "35게임" in row_info[0]["label"],
               row_info[0]["label"])
-        check("나눠 보내기 창 — 라벨 2차 8~14번",
-              "8~14번" in row_info[1]["label"], row_info[1]["label"])
-        check("나눠 보내기 창 — 라벨 15차 99~100번 2게임",
-              "99~100번" in row_info[14]["label"] and "2게임" in row_info[14]["label"],
-              row_info[14]["label"])
+        check("나눠 보내기 창 — 라벨 2차 8~14장 35게임",
+              "2차" in row_info[1]["label"] and "8~14장" in row_info[1]["label"] and "35게임" in row_info[1]["label"],
+              row_info[1]["label"])
+        check("나눠 보내기 창 — 라벨 3차 15~20장 30게임",
+              "3차" in row_info[2]["label"] and "15~20장" in row_info[2]["label"] and "30게임" in row_info[2]["label"],
+              row_info[2]["label"])
         check("나눠 보내기 창 — 버튼마다 보냄 표시 연결",
               all("markSmsChunkSent" in r["onclick"] for r in row_info), row_info[0]["onclick"])
 
@@ -199,38 +219,94 @@ def main():
         check("보낸 통 — 창을 다시 열어도 ✓ 유지", "보냄" in state1b and "보냄" not in state2b, f"{state1b} / {state2b}")
         page.evaluate("closeSmsSplit()")
 
-        # ---------------- 20게임(저장번호 20개 체크) ----------------
+        # ---------------- 50게임(10장) → 2통 ----------------
+        page.evaluate("setSheets(10)")
+        page.wait_for_timeout(500)
+        label50 = page.locator("#smsSendLink").inner_text()
+        check("50게임 — 버튼이 '7장씩 2번 · 10장 · 50게임'",
+              "7장씩" in label50 and "2번" in label50 and "10장" in label50 and "50게임" in label50, label50)
+        page.click("#smsSendLink")
+        page.wait_for_timeout(400)
+        info50 = rows_info(page)
+        check("50게임 — 2통", len(info50) == 2, len(info50))
+        sizes50 = [len(body_games(sms_body(r["href"]))) for r in info50]
+        check("50게임 — 35 / 15게임", sizes50 == [35, 15], sizes50)
+        check("50게임 — 2차 라벨 8~10장 15게임",
+              "8~10장" in info50[1]["label"] and "15게임" in info50[1]["label"], info50[1]["label"])
+        page.evaluate("closeSmsSplit()")
+
+        # ---------------- 내 저장번호 40개 체크 → 2통 ----------------
         page.evaluate("switchTab('saved')")
         page.wait_for_timeout(400)
         pick_label = page.locator("#shareSavedPickLink").inner_text()
-        check("20게임 — 저장번호 화면 버튼 '3번 나눠'", "3번" in pick_label and "20게임" in pick_label, pick_label)
+        check("저장번호 40개 — 버튼 '2번 나눠'", "2번" in pick_label and "40게임" in pick_label, pick_label)
         page.click("#shareSavedPickLink")
         page.wait_for_timeout(400)
-        rows20 = page.evaluate(
-            """() => [...document.querySelectorAll('#smsSplitList .sms-chunk-row')].map(r => ({
-                 label: r.querySelector('a').innerText.replace(/\\n/g, ' '),
-                 body: decodeURIComponent(r.querySelector('a').getAttribute('href').split('body=')[1])
-               }))"""
-        )
-        check("20게임 — 정확히 3통", len(rows20) == 3, len(rows20))
-        check("20게임 — 1차 1~7번 7게임", "1~7번" in rows20[0]["label"] and "7게임" in rows20[0]["label"], rows20[0]["label"])
-        check("20게임 — 2차 8~14번 7게임", "8~14번" in rows20[1]["label"] and "7게임" in rows20[1]["label"], rows20[1]["label"])
-        check("20게임 — 3차 15~20번 6게임", "15~20번" in rows20[2]["label"] and "6게임" in rows20[2]["label"], rows20[2]["label"])
-        cnts = [len(body_games(r["body"])) for r in rows20]
-        check("20게임 — 본문 게임 수 7/7/6", cnts == [7, 7, 6], cnts)
-        nums20 = [body_games(r["body"]) for r in rows20]
-        check("20게임 — 본문 번호가 저장번호 순서와 일치",
-              nums20[0] == saved20["nums"][:7] and nums20[1] == saved20["nums"][7:14] and nums20[2] == saved20["nums"][14:],
-              nums20[2][-1])
+        rows40 = rows_info(page)
+        check("저장번호 40개 — 정확히 2통", len(rows40) == 2, len(rows40))
+        cnts40 = [len(body_games(sms_body(r["href"]))) for r in rows40]
+        check("저장번호 40개 — 본문 게임 수 35 / 5", cnts40 == [35, 5], cnts40)
+        nums40 = [body_games(sms_body(r["href"])) for r in rows40]
+        check("저장번호 40개 — 본문 번호가 저장번호 순서와 일치",
+              nums40[0] == saved40[:35] and nums40[1] == saved40[35:], nums40[1][-1])
+        check("저장번호 40개 — 2차 라벨 8장 5게임",
+              "8장" in rows40[1]["label"] and "5게임" in rows40[1]["label"], rows40[1]["label"])
         page.evaluate("closeSmsSplit()")
 
+        # 35개만 체크 → 나누지 않고 한 통 (경계값)
+        page.evaluate(
+            """() => {
+                 document.querySelectorAll('.saved-pick-chk').forEach((el, i) => { el.checked = i < 35; });
+                 updateSavedPickBtn();
+               }"""
+        )
+        page.wait_for_timeout(200)
+        label35 = page.locator("#shareSavedPickLink").inner_text()
+        body35 = sms_body(page.get_attribute("#shareSavedPickLink", "href"))
+        check("저장번호 35개 — 나눔 안내 없이 한 통", "나눠" not in label35 and "35게임" in label35, label35)
+        check("저장번호 35개 — 본문 35게임 한 통", len(body_games(body35)) == 35, len(body_games(body35)))
+        check("저장번호 35개 — 머리말 '[동행수100 선택 1~7장]'",
+              body35.split("\n")[0] == "[동행수100 선택 1~7장]", body35.split("\n")[0])
+
+        # 20개만 체크 → 한 통
+        page.evaluate(
+            """() => {
+                 document.querySelectorAll('.saved-pick-chk').forEach((el, i) => { el.checked = i < 20; });
+                 updateSavedPickBtn();
+               }"""
+        )
+        page.wait_for_timeout(200)
+        label20 = page.locator("#shareSavedPickLink").inner_text()
+        body20 = sms_body(page.get_attribute("#shareSavedPickLink", "href"))
+        check("저장번호 20개 — 나눔 안내 없이 한 통", "나눠" not in label20 and "20게임" in label20, label20)
+        check("저장번호 20개 — 본문 20게임 한 통", len(body_games(body20)) == 20, len(body_games(body20)))
+        check("저장번호 20개 — 머리말 '[동행수100 선택 1~4장]'",
+              body20.split("\n")[0] == "[동행수100 선택 1~4장]", body20.split("\n")[0])
+        check("저장번호 20개 — 나눠 보내기 창이 열리지 않음",
+              page.evaluate("getComputedStyle(document.getElementById('smsSplitModal')).display") == "none")
+
+        # 끝수 5게임짜리 세트(1장)는 한 통
+        page.evaluate(
+            """() => {
+                 document.querySelectorAll('.saved-pick-chk').forEach((el, i) => { el.checked = i < 5; });
+                 updateSavedPickBtn();
+               }"""
+        )
+        page.wait_for_timeout(200)
+        label5 = page.locator("#shareSavedPickLink").inner_text()
+        body5 = sms_body(page.get_attribute("#shareSavedPickLink", "href"))
+        check("저장번호 5개(1장) — 나눔 없이 한 통", "나눠" not in label5 and len(body_games(body5)) == 5, label5)
+
         # ---------------- 5게임(1장)은 한 통으로 ----------------
+        page.evaluate("switchTab('gen')")
         page.evaluate("setSheets(1)")
         page.wait_for_timeout(500)
         one_label = page.locator("#smsSendLink").inner_text()
         check("5게임 — 버튼이 나눔 안내 없이 기본", "나눠" not in one_label, one_label)
         one_body = sms_body(page.get_attribute("#smsSendLink", "href"))
         check("5게임 — 본문 5게임 한 통", len(body_games(one_body)) == 5, one_body.count("\n"))
+        check("5게임 — 머리말 '[동행수100 1254회 1장]'",
+              one_body.split("\n")[0] == "[동행수100 1254회 1장]", one_body.split("\n")[0])
 
         # ---------------- 3끝수·1끝수는 그대로 한 통 ----------------
         three = sms_body(page.get_attribute("#smsThreeLink", "href"))
@@ -241,13 +317,10 @@ def main():
         # ---------------- 390px 가로 넘침 ----------------
         page.evaluate("setSheets(20)")
         page.wait_for_timeout(500)
-        page.evaluate("switchTab('gen')")
-        page.wait_for_timeout(300)
         page.click("#smsSendLink")
         page.wait_for_timeout(400)
         over = page.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth")
         check("390px — 가로 넘침 0", over <= 0, over)
-        page.eval_on_selector("#smsSplitModal > div", "el => el.scrollHeight <= el.clientHeight + 1")
         list_scroll = page.evaluate(
             "() => { const el = document.getElementById('smsSplitList'); return el.scrollHeight > 0; }")
         check("나눠 보내기 창 — 목록 스크롤 가능", list_scroll, list_scroll)
@@ -270,15 +343,17 @@ def main():
         page2.route("**/config.js", lambda r: r.fulfill(status=200, content_type="application/javascript", body=CONFIG_JS))
         seed_storage(page2, {"lotto_sms_phone_v1": PHONE})
         ios_label = page2.locator("#smsSendLink").inner_text()
-        check("아이폰 — 버튼이 '15번' 안내", "15번" in ios_label, ios_label)
+        check("아이폰 — 버튼이 '7장씩 3번' 안내", "7장씩" in ios_label and "3번" in ios_label, ios_label)
         ios_href = page2.get_attribute("#smsSendLink", "href")
         check("아이폰 — sms:01037710880&body=", ios_href.startswith(f"sms:{PHONE}&body="), ios_href[:40])
         page2.click("#smsSendLink")
         page2.wait_for_timeout(400)
-        ios_row = page2.get_attribute('#smsSplitList [data-chunk="3"] a', "href")
-        check("아이폰 — 3차 버튼도 &body=", ios_row.startswith(f"sms:{PHONE}&body="), ios_row[:40])
+        ios_row = page2.get_attribute('#smsSplitList [data-chunk="2"] a', "href")
+        check("아이폰 — 2차 버튼도 &body=", ios_row.startswith(f"sms:{PHONE}&body="), ios_row[:40])
         ios_body = sms_body(ios_row)
-        check("아이폰 — 3차 본문 15~21번 7게임", len(body_games(ios_body)) == 7 and ios_body.split("\n")[1].startswith("15: "),
+        check("아이폰 — 2차 본문 36~70번 35게임",
+              len(body_games(ios_body)) == 35 and ios_body.split("\n")[1].startswith("36: ")
+              and ios_body.split("\n")[0] == "[동행수100 1254회 8~14장]",
               ios_body[:60])
         check("아이폰 — 콘솔 오류 없음", not ios_errors, str(ios_errors[:3]))
         page2.screenshot(path=str(ROOT / "shots" / "sms_split_ios_390.png"))
