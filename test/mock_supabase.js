@@ -19,7 +19,8 @@
           membership_until: null, created_at: '2026-12-01T02:00:00.000Z' }
       ],
       deposits: [],
-      posts: []
+      posts: [],
+      saved: []
     };
   }
   var DB = seed();
@@ -32,7 +33,7 @@
   }
 
   var state = {
-    DB: DB, calls: [], user: DB.user, noNickRpc: false, noPostsTable: false,
+    DB: DB, calls: [], user: DB.user, noNickRpc: false, noPostsTable: false, save: save,
     login: function (id) {
       var m = DB.members.filter(function (x) { return x.id === (id || 'u-1'); })[0];
       state.user = { id: m.id, email: m.email, user_metadata: { nickname: m.nickname } };
@@ -63,6 +64,7 @@
     if (name === 'lotto_profiles') return DB.members;
     if (name === 'lotto_deposit_requests') return DB.deposits;
     if (name === 'lotto_event_posts') return DB.posts;
+    if (name === 'lotto_saved_sets') return DB.saved || (DB.saved = []);
     return [];
   }
 
@@ -78,6 +80,7 @@
       maybeSingle: function () { q.single = 'maybe'; return api; },
       single: function () { q.single = 'one'; return api; },
       insert: function (rows) { q.mode = 'insert'; q.payload = rows; return api; },
+      upsert: function (rows, opts) { q.mode = 'upsert'; q.payload = rows; q.upsertOpts = opts || null; return api; },
       update: function (obj) { q.mode = 'update'; q.payload = obj; return api; },
       delete: function () { q.mode = 'delete'; return api; },
       then: function (ok, bad) {
@@ -112,20 +115,48 @@
       return { data: null, count: changed, error: null };
     }
     if (q.mode === 'insert') {
-      var row = Array.isArray(q.payload) ? q.payload[0] : q.payload;
-      row = Object.assign({
-        id: 'mock-' + (table(q.table).length + 1) + '-' + Date.now(),
-        created_at: new Date().toISOString()
-      }, row || {});
-      table(q.table).push(row);
+      var rows = Array.isArray(q.payload) ? q.payload : [q.payload];
+      var made = rows.map(function (row) {
+        return Object.assign({
+          id: 'mock-' + (table(q.table).length + 1) + '-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+          created_at: new Date().toISOString()
+        }, row || {});
+      });
+      made.forEach(function (r) { table(q.table).push(r); });
       save();
-      return { data: row, error: null };
+      return { data: made.length === 1 ? made[0] : made, error: null };
+    }
+    if (q.mode === 'upsert') {
+      var incoming = Array.isArray(q.payload) ? q.payload : [q.payload];
+      var saved = [];
+      incoming.forEach(function (row) {
+        var arr = table(q.table);
+        var hit = null;
+        for (var i = 0; i < arr.length; i++) {
+          if (String(arr[i].user_id) === String(row.user_id) && String(arr[i].client_key) === String(row.client_key)) { hit = arr[i]; break; }
+        }
+        if (hit) {
+          Object.keys(row).forEach(function (k) { hit[k] = row[k]; });
+          hit.updated_at = new Date().toISOString();
+          saved.push(hit);
+        } else {
+          var fresh = Object.assign({
+            id: 'mock-' + (arr.length + 1) + '-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString()
+          }, row || {});
+          arr.push(fresh);
+          saved.push(fresh);
+        }
+      });
+      save();
+      return { data: saved, error: null };
     }
     if (q.mode === 'delete') {
-      var keep = table(q.table).filter(function (r) { return !sameRow(r, q.filters); });
-      if (q.table === 'lotto_deposit_requests') DB.deposits = keep;
-      else if (q.table === 'lotto_event_posts') DB.posts = keep;
-      else if (q.table === 'lotto_profiles') DB.members = keep;
+      var target = table(q.table);
+      for (var d = target.length - 1; d >= 0; d--) {
+        if (sameRow(target[d], q.filters)) target.splice(d, 1);
+      }
       save();
       return { data: null, error: null };
     }

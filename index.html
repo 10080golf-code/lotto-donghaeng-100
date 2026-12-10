@@ -2620,6 +2620,7 @@ window.addEventListener('appinstalled', function () {
     <div style="margin-bottom:10px;">
       <button type="button" class="btn-sec" onclick="switchTab('gen')" style="width:100%;">← 번호 생성 화면으로 돌아가기</button>
     </div>
+    <div id="savedSyncNote" class="phone-hint" style="margin:-2px 0 10px;line-height:1.5;"></div>
     <div class="phone-card" id="phoneCardSaved">
       <div class="phone-card-head">
         <span class="phone-title">📱 내 휴대폰 번호 저장</span>
@@ -3422,7 +3423,7 @@ function openMembership() {
   const note = document.getElementById("memberModalNote");
   if (note) {
     note.textContent = AUTH.user
-      ? "* 2027년 2월 28일까지 베타 기간으로 운영됩니다. 친구 소개 실적과 이용권은 카카오 로그인 시 서버에 저장됩니다."
+      ? "* 2027년 2월 28일까지 베타 기간으로 운영됩니다. 친구 소개 실적과 이용권은 카카오 로그인 시 서버에 저장되고, 저장번호는 폰·PC에 자동으로 연동됩니다."
       : (SUPABASE_ENABLED
         ? "* 2027년 2월 28일까지 베타 기간으로 운영됩니다. 카카오 로그인 후 이용권·친구소개 실적이 서버에 저장됩니다."
         : "* 2027년 2월 28일까지 베타 기간으로 운영됩니다. 무료 체험·초대 기록은 이 휴대폰(브라우저)에만 저장됩니다.");
@@ -4056,6 +4057,7 @@ async function getSB() {
       setTimeout(() => renderAccountBar(), 0);
     } else if (changed) {
       setTimeout(() => { refreshAccount(); }, 0);
+      scheduleSavedSync(800);
     }
   });
   return SB;
@@ -4106,6 +4108,7 @@ function refreshAccount() {
       await loadAccountSummary(sb);
       await maybeRegisterReferral(sb);
       renderAccountBar();
+      scheduleSavedSync(1200);
       if (isModalOpen("memberModal")) openMembership();
       if (document.getElementById("panel-admin").classList.contains("active")) refreshAdmin();
     } catch (e) {
@@ -4829,31 +4832,336 @@ async function rejectDeposit(id) {
   }
 }
 
-/* ---------- 저장 번호 서버 백업(선택) ---------- */
-async function backupSavedToServer() {
-  if (!AUTH.user) { showToast("카카오 로그인 후 이용할 수 있어요."); return; }
+/* ---------- 저장 번호 자동 동기화 (폰 ↔ PC) ----------
+   카카오 로그인 상태에서는 ⭐ 찜 · 세트 보관 · 다운로드 기록이 서버(lotto_saved_sets)와
+   저절로 맞춰집니다. 수동 버튼을 누르지 않아도 됩니다.
+     · 로그인 직후 · 화면으로 돌아올 때 · 1분마다 → 서버와 이 기기를 중복 없이 양방향 병합
+     · 저장하는 순간 → 그 항목만 바로 서버에 upsert
+     · 삭제하는 순간 → 서버에서도 delete (이 기기에 '지움 표시'를 남겨 되살아나지 않게 함)
+     · 아래 ☁️ 서버 백업 / ⬇️ 백업 가져오기 버튼은 수동 재동기화용으로 그대로 둡니다. */
+const LS_SYNC_TOMB = "lotto_sync_tombstones_v1";
+const LS_SYNC_SEEN = "lotto_sync_seen_v1";
+const SYNC = { running: null, queued: false, lastAt: 0, lastToastAt: 0, timer: null };
+
+/* 저장 항목 하나를 서버 행 모양으로 — 별표·세트·다운로드가 같은 열쇠 규칙을 씁니다. */
+function savedClientKey(kind, snap) {
+  snap = snap || {};
+  if (kind === "star") return `star:${snap.roundTarget || ""}:${(Array.isArray(snap.nums) ? snap.nums : []).join(",")}`;
+  if (snap.id == null) return "";
+  return kind === "set" ? `set:${snap.id}` : `download:${snap.id}`;
+}
+
+function savedRowOf(kind, snap) {
+  snap = snap || {};
+  const games = kind === "star" ? [(Array.isArray(snap.nums) ? snap.nums : [])] : (Array.isArray(snap.games) ? snap.games : []);
+  return {
+    kind,
+    client_key: savedClientKey(kind, snap),
+    label: kind === "star" ? "찜한 게임" : (kind === "set" ? (snap.mode || "보관 세트") : "다운로드 기록"),
+    round_target: Number(snap.roundTarget) || null,
+    games,
+    snapshot: snap
+  };
+}
+
+/* 이 기기에서 지운 항목 표시(tombstone) — 다른 기기가 올린 같은 항목이 되살아나지 않게 합니다. */
+function loadSavedTombstones() {
+  const raw = safeJSON(safeGet(LS_SYNC_TOMB), {});
+  return raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
+}
+function saveSavedTombstones(map) {
+  const keys = Object.keys(map).sort((a, b) => map[b] - map[a]).slice(0, 200);
+  const out = {};
+  keys.forEach(k => { out[k] = map[k]; });
+  safeSet(LS_SYNC_TOMB, JSON.stringify(out));
+}
+function markSavedDeleted(kind, snap) {
+  const key = savedClientKey(kind, snap);
+  if (!key) return "";
+  const map = loadSavedTombstones();
+  map[key] = Date.now();
+  saveSavedTombstones(map);
+  return key;
+}
+function unmarkSavedDeleted(key) {
+  if (!key) return;
+  const map = loadSavedTombstones();
+  if (!(key in map)) return;
+  delete map[key];
+  saveSavedTombstones(map);
+}
+function isSavedDeleted(key) { return !!key && key in loadSavedTombstones(); }
+
+/* 서버에 있다고 확인한 항목 열쇠 — 다른 기기에서 지운 것을 이 기기에서도 지우는 데 씁니다. */
+function loadSyncSeen() {
+  const raw = safeJSON(safeGet(LS_SYNC_SEEN), {});
+  return raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
+}
+function saveSyncSeen(map) {
+  const keys = Object.keys(map).slice(-800);
+  const out = {};
+  keys.forEach(k => { out[k] = 1; });
+  safeSet(LS_SYNC_SEEN, JSON.stringify(out));
+}
+
+/* 열쇠 하나에 해당하는 이 기기의 저장 항목을 지웁니다(다른 기기에서 지운 항목). */
+function removeLocalSavedByKey(key) {
+  if (!key) return false;
+  const star = /^star:([^:]*):(.*)$/.exec(key);
+  if (star) {
+    const list = loadSavedGames();
+    const idx = list.findIndex(g => Array.isArray(g && g.nums) && g.nums.join(",") === star[2] && String((g && g.roundTarget) || "") === star[1]);
+    if (idx < 0) return false;
+    list.splice(idx, 1);
+    safeSet(LS_SAVED_GAMES, JSON.stringify(list));
+    return true;
+  }
+  const setM = /^set:(.*)$/.exec(key);
+  if (setM) {
+    const sets = safeJSON(safeGet(LS_SAVED_SETS), []);
+    if (!Array.isArray(sets)) return false;
+    const next = sets.filter(s => String(s && s.id) !== setM[1]);
+    if (next.length === sets.length) return false;
+    safeSet(LS_SAVED_SETS, JSON.stringify(next));
+    return true;
+  }
+  const dlM = /^download:(.*)$/.exec(key);
+  if (dlM) {
+    const dls = safeJSON(safeGet(LS_DOWNLOADED_SETS), []);
+    if (!Array.isArray(dls)) return false;
+    const next = dls.filter(d => String(d && d.id) !== dlM[1]);
+    if (next.length === dls.length) return false;
+    safeSet(LS_DOWNLOADED_SETS, JSON.stringify(next));
+    return true;
+  }
+  return false;
+}
+
+/* 이 기기에 저장된 번호 전부를 서버 행 모양으로. */
+function localSavedRows() {
   const rows = [];
   loadSavedGames().forEach(g => {
-    if (!g || !Array.isArray(g.nums)) return;
-    rows.push({ user_id: AUTH.user.id, kind: "star", client_key: `star:${g.roundTarget || ""}:${g.nums.join(",")}`, label: "찜한 게임", round_target: Number(g.roundTarget) || null, games: [g.nums], snapshot: g });
+    if (g && Array.isArray(g.nums) && g.nums.length === 6) rows.push(savedRowOf("star", g));
   });
   const sets = safeJSON(safeGet(LS_SAVED_SETS), []);
   (Array.isArray(sets) ? sets : []).forEach(s => {
-    if (!s || !Array.isArray(s.games)) return;
-    rows.push({ user_id: AUTH.user.id, kind: "set", client_key: `set:${s.id}`, label: s.mode || "보관 세트", round_target: Number(s.roundTarget) || null, games: s.games, snapshot: s });
+    if (s && Array.isArray(s.games) && s.games.length) rows.push(savedRowOf("set", s));
   });
   const dls = safeJSON(safeGet(LS_DOWNLOADED_SETS), []);
   (Array.isArray(dls) ? dls : []).forEach(d => {
-    if (!d || !Array.isArray(d.games)) return;
-    rows.push({ user_id: AUTH.user.id, kind: "download", client_key: `download:${d.id}`, label: "다운로드 기록", round_target: Number(d.roundTarget) || null, games: d.games, snapshot: d });
+    if (d && Array.isArray(d.games) && d.games.length) rows.push(savedRowOf("download", d));
   });
+  return rows.filter(r => r.client_key);
+}
+
+/* 병합 뒤 화면 갱신 — 저장 개수·용지 별표·누적 당첨판·저장 탭. */
+function refreshSavedViews() {
+  updateSavedCount();
+  renderSlips();
+  renderTopWinBoard();
+  renderWebAllWinBoard();
+  const panel = document.getElementById("panel-saved");
+  if (panel && panel.classList.contains("active")) renderSaved();
+}
+
+/* 서버 행들을 이 기기에 중복 없이 합칩니다. 새로 더한 개수를 돌려줍니다. */
+function mergeServerSavedRows(rows) {
+  if (!Array.isArray(rows) || !rows.length) return 0;
+  let stars = loadSavedGames();
+  if (!Array.isArray(stars)) stars = [];
+  let sets = safeJSON(safeGet(LS_SAVED_SETS), []);
+  let dls = safeJSON(safeGet(LS_DOWNLOADED_SETS), []);
+  if (!Array.isArray(sets)) sets = [];
+  if (!Array.isArray(dls)) dls = [];
+  const starNums = new Set(stars.map(g => Array.isArray(g && g.nums) ? g.nums.join(",") : ""));
+  const setIds = new Set(sets.map(s => String(s && s.id)));
+  const dlIds = new Set(dls.map(d => String(d && d.id)));
+  const addStars = [];
+  const addSets = [];
+  const addDls = [];
+  let added = 0;
+  for (const r of rows) {
+    const key = r && r.client_key ? r.client_key : "";
+    if (isSavedDeleted(key)) continue;
+    const snap = (r && r.snapshot) || {};
+    if (r.kind === "star") {
+      if (!Array.isArray(snap.nums) || snap.nums.length !== 6) continue;
+      const k = snap.nums.join(",");
+      if (starNums.has(k)) continue;
+      starNums.add(k); addStars.push(snap); added++;
+    } else if (r.kind === "set") {
+      if (!Array.isArray(snap.games) || !snap.games.length) continue;
+      const id = String(snap.id == null ? key : snap.id);
+      if (setIds.has(id)) continue;
+      setIds.add(id); addSets.push(snap); added++;
+    } else if (r.kind === "download") {
+      if (!Array.isArray(snap.games) || !snap.games.length) continue;
+      const id = String(snap.id == null ? key : snap.id);
+      if (dlIds.has(id)) continue;
+      dlIds.add(id); addDls.push(snap); added++;
+    }
+  }
+  if (!added) return 0;
+  if (addStars.length) stars = addStars.concat(stars);
+  if (addSets.length) sets = addSets.concat(sets).slice(0, 10);
+  if (addDls.length) dls = addDls.concat(dls).slice(0, 30);
+  safeSet(LS_SAVED_GAMES, JSON.stringify(stars));
+  safeSet(LS_SAVED_SETS, JSON.stringify(sets));
+  safeSet(LS_DOWNLOADED_SETS, JSON.stringify(dls));
+  refreshSavedViews();
+  return added;
+}
+
+async function pushSavedRowsToServer(rows) {
+  if (!AUTH.user || !Array.isArray(rows) || !rows.length) return 0;
+  const sb = await getSB();
+  if (!sb) return 0;
+  const payload = rows.slice(0, 500).map(r => ({
+    user_id: AUTH.user.id,
+    kind: r.kind,
+    client_key: r.client_key,
+    label: r.label || null,
+    round_target: r.round_target == null ? null : r.round_target,
+    games: r.games || [],
+    snapshot: r.snapshot || {}
+  }));
+  const { error } = await sb.from("lotto_saved_sets").upsert(payload, { onConflict: "user_id,client_key" });
+  if (error) throw error;
+  return payload.length;
+}
+
+async function deleteSavedKeysOnServer(keys) {
+  if (!AUTH.user || !Array.isArray(keys) || !keys.length) return 0;
+  const sb = await getSB();
+  if (!sb) return 0;
+  const { error } = await sb.from("lotto_saved_sets").delete().eq("user_id", AUTH.user.id).in("client_key", keys);
+  if (error) throw error;
+  return keys.length;
+}
+
+async function deleteSavedKindOnServer(kind) {
+  if (!AUTH.user) return 0;
+  const sb = await getSB();
+  if (!sb) return 0;
+  const { error } = await sb.from("lotto_saved_sets").delete().eq("user_id", AUTH.user.id).eq("kind", kind);
+  if (error) throw error;
+  return 1;
+}
+
+/* 저장·삭제 순간 그 항목만 바로 서버에 반영합니다(로그인 상태일 때). */
+function autoPushSaved(kind, snap) {
+  if (!snap) return;
+  unmarkSavedDeleted(savedClientKey(kind, snap));
+  if (!AUTH.user || !SUPABASE_ENABLED) return;
+  pushSavedRowsToServer([savedRowOf(kind, snap)]).catch(() => {});
+  scheduleSavedSync(2500);
+}
+
+function autoDeleteSaved(kind, snap) {
+  if (!snap) return;
+  const key = markSavedDeleted(kind, snap);
+  if (!key || !AUTH.user || !SUPABASE_ENABLED) return;
+  deleteSavedKeysOnServer([key]).catch(() => {});
+  scheduleSavedSync(2500);
+}
+
+function scheduleSavedSync(ms) {
+  if (SYNC.timer) clearTimeout(SYNC.timer);
+  SYNC.timer = setTimeout(() => {
+    SYNC.timer = null;
+    syncSavedNumbers({ quiet: true });
+  }, ms || 1500);
+}
+
+function notifySavedMerged(n) {
+  const now = Date.now();
+  if (now - SYNC.lastToastAt < 60000) return;
+  SYNC.lastToastAt = now;
+  showToast(`☁️ 다른 기기에서 저장한 번호 ${n}개를 이 기기에도 맞췄어요.`);
+}
+
+/* 서버 ↔ 이 기기 양방향 병합. 8초 안에 이미 맞춘 뒤면 건너뜁니다(force 로 무시). */
+async function syncSavedNumbers(opts) {
+  opts = opts || {};
+  if (!SUPABASE_ENABLED) return { skipped: "static" };
+  if (!AUTH.user) return { skipped: "logged_out" };
+  if (SYNC.running) { SYNC.queued = true; return SYNC.running; }
+  const now = Date.now();
+  if (!opts.force && now - SYNC.lastAt < 8000) return { skipped: "recent" };
+  SYNC.lastAt = now;
+  SYNC.running = (async () => {
+    const result = { added: 0, pushed: 0, removed: 0 };
+    try {
+      const sb = await getSB();
+      const { data, error } = await sb.from("lotto_saved_sets")
+        .select("kind,client_key,snapshot,updated_at")
+        .eq("user_id", AUTH.user.id)
+        .order("updated_at", { ascending: false })
+        .limit(500);
+      if (error) throw error;
+      const serverRows = Array.isArray(data) ? data : [];
+      const serverKeys = new Set(serverRows.map(r => r && r.client_key).filter(Boolean));
+      /* 다른 기기에서 지운 항목 — 지난번에 서버에 있던 열쇠가 이번에 없으면 이 기기에서도 지웁니다.
+         (500건을 다 받은 정상 응답일 때만 — 잘린 응답으로 지워지는 일이 없게) */
+      const seen = loadSyncSeen();
+      if (serverRows.length < 500) {
+        Object.keys(seen).forEach(k => {
+          if (!serverKeys.has(k) && !isSavedDeleted(k)) {
+            if (removeLocalSavedByKey(k)) result.removedLocal = (result.removedLocal || 0) + 1;
+            delete seen[k];
+          }
+        });
+      }
+      result.added = mergeServerSavedRows(serverRows);
+      serverKeys.forEach(k => { seen[k] = 1; });
+      const localRows = localSavedRows().filter(r => !serverKeys.has(r.client_key) && !isSavedDeleted(r.client_key));
+      if (localRows.length) {
+        result.pushed = await pushSavedRowsToServer(localRows);
+        localRows.forEach(r => { seen[r.client_key] = 1; });
+      }
+      saveSyncSeen(seen);
+      if (result.removedLocal) refreshSavedViews();
+      const gone = [...serverKeys].filter(k => isSavedDeleted(k));
+      if (gone.length) result.removed = await deleteSavedKeysOnServer(gone);
+      if (result.added && !opts.quiet) notifySavedMerged(result.added);
+      renderSavedSyncNote();
+    } catch (e) {
+      result.error = sbErrorMessage(e);
+      if (opts.report) showToast("저장 번호 자동 연동 실패: " + result.error);
+    } finally {
+      SYNC.running = null;
+      if (SYNC.queued) { SYNC.queued = false; scheduleSavedSync(1200); }
+    }
+    return result;
+  })();
+  return SYNC.running;
+}
+
+function renderSavedSyncNote() {
+  const el = document.getElementById("savedSyncNote");
+  if (!el) return;
+  if (!SUPABASE_ENABLED) { el.hidden = true; return; }
+  el.hidden = false;
+  if (!AUTH.user) {
+    el.textContent = "☁️ 카카오 로그인하면 저장번호가 폰·PC에 자동으로 맞춰져요.";
+    return;
+  }
+  const t = SYNC.lastAt ? new Date(SYNC.lastAt) : null;
+  const hh = t ? `${String(t.getHours()).padStart(2, "0")}:${String(t.getMinutes()).padStart(2, "0")}` : "";
+  el.textContent = hh
+    ? `☁️ 자동 연동 켜짐 · 마지막 확인 ${hh} · 저장·삭제하면 폰·PC에 바로 반영돼요`
+    : "☁️ 자동 연동 켜짐 · 저장·삭제하면 폰·PC에 바로 반영돼요";
+}
+
+/* ---------- 저장 번호 서버 백업(수동 재동기화) ---------- */
+async function backupSavedToServer() {
+  if (!AUTH.user) { showToast("카카오 로그인 후 이용할 수 있어요."); return; }
+  const rows = localSavedRows();
   if (!rows.length) { showToast("서버에 백업할 저장 번호가 없어요."); return; }
   try {
-    const sb = await getSB();
-    const chunk = rows.slice(0, 500);
-    const { error } = await sb.from("lotto_saved_sets").upsert(chunk, { onConflict: "user_id,client_key" });
-    if (error) throw error;
-    showToast(`☁️ 저장 번호 ${chunk.length}건을 서버에 백업했어요.`);
+    const n = await pushSavedRowsToServer(rows);
+    showToast(`☁️ 저장 번호 ${n}건을 서버에 백업했어요.`);
+    renderSavedSyncNote();
   } catch (e) {
     showToast("백업하지 못했어요: " + sbErrorMessage(e));
   }
@@ -4861,43 +5169,10 @@ async function backupSavedToServer() {
 
 async function restoreSavedFromServer() {
   if (!AUTH.user) { showToast("카카오 로그인 후 이용할 수 있어요."); return; }
-  try {
-    const sb = await getSB();
-    const { data, error } = await sb.from("lotto_saved_sets")
-      .select("kind,client_key,snapshot,updated_at")
-      .order("updated_at", { ascending: false })
-      .limit(500);
-    if (error) throw error;
-    if (!data || !data.length) { showToast("서버에 백업된 기록이 없어요."); return; }
-    const stars = loadSavedGames();
-    let sets = safeJSON(safeGet(LS_SAVED_SETS), []);
-    let dls = safeJSON(safeGet(LS_DOWNLOADED_SETS), []);
-    if (!Array.isArray(sets)) sets = [];
-    if (!Array.isArray(dls)) dls = [];
-    let added = 0;
-    for (const r of data) {
-      const snap = r.snapshot || {};
-      if (r.kind === "star" && Array.isArray(snap.nums) && !stars.some(x => Array.isArray(x.nums) && x.nums.join(",") === snap.nums.join(","))) {
-        stars.unshift(snap); added++;
-      } else if (r.kind === "set" && Array.isArray(snap.games) && !sets.some(x => String(x.id) === String(snap.id))) {
-        sets.unshift(snap); added++;
-      } else if (r.kind === "download" && Array.isArray(snap.games) && !dls.some(x => String(x.id) === String(snap.id))) {
-        dls.unshift(snap); added++;
-      }
-    }
-    if (!added) { showToast("이미 이 기기에 있는 기록이에요."); return; }
-    safeSet(LS_SAVED_GAMES, JSON.stringify(stars));
-    safeSet(LS_SAVED_SETS, JSON.stringify(sets.slice(0, 10)));
-    safeSet(LS_DOWNLOADED_SETS, JSON.stringify(dls.slice(0, 30)));
-    updateSavedCount();
-    renderSlips();
-    renderTopWinBoard();
-    renderWebAllWinBoard();
-    if (document.getElementById("panel-saved").classList.contains("active")) renderSaved();
-    showToast(`⬇️ 서버 백업에서 ${added}건을 가져왔어요.`);
-  } catch (e) {
-    showToast("가져오지 못했어요: " + sbErrorMessage(e));
-  }
+  const res = await syncSavedNumbers({ force: true, quiet: true });
+  if (res && res.error) { showToast("가져오지 못했어요: " + res.error); return; }
+  const added = res && res.added ? res.added : 0;
+  showToast(added ? `⬇️ 서버 백업에서 ${added}건을 가져왔어요.` : "이미 이 기기에 있는 기록이에요.");
 }
 
 async function shareInvite() {
@@ -5425,7 +5700,9 @@ function renderSlips() {
 function toggleStarGame(key, btn) {
   const list = loadSavedGames();
   const idx = list.findIndex(x => x.nums.join(",") === key);
+  let removed = null;
   if (idx >= 0) {
+    removed = list[idx];
     list.splice(idx, 1);
     btn.classList.remove("on");
     btn.textContent = "☆";
@@ -5439,6 +5716,8 @@ function toggleStarGame(key, btn) {
   }
   localStorage.setItem(LS_SAVED_GAMES, JSON.stringify(list));
   updateSavedCount();
+  if (removed) autoDeleteSaved("star", removed);
+  else autoPushSaved("star", list[0]);
 }
 
 async function shareOrShowModal(title, text) {
@@ -5586,6 +5865,7 @@ function recordDownloadedSet() {
   list.unshift({ id: Date.now(), roundTarget, games, sig, at: new Date().toISOString().slice(0, 10) });
   if (list.length > 30) list = list.slice(0, 30);
   localStorage.setItem(LS_DOWNLOADED_SETS, JSON.stringify(list));
+  autoPushSaved("download", list[0]);
   renderTopWinBoard();
   renderWebAllWinBoard();
 }
@@ -5615,6 +5895,7 @@ function saveThreeEndSet() {
   if (sets.length > 10) sets = sets.slice(0, 10);
   localStorage.setItem(LS_SAVED_SETS, JSON.stringify(sets));
   updateSavedCount();
+  autoPushSaved("set", sets[0]);
   showToast("3끝수 5게임(1장)을 저장 탭에 보관했어요!");
 }
 
@@ -5633,6 +5914,7 @@ function saveOneEndSet() {
   if (sets.length > 10) sets = sets.slice(0, 10);
   localStorage.setItem(LS_SAVED_SETS, JSON.stringify(sets));
   updateSavedCount();
+  autoPushSaved("set", sets[0]);
   showToast("1끝수 5게임(1장)을 저장 탭에 보관했어요!");
 }
 
@@ -5651,6 +5933,7 @@ function saveCurrentSet() {
   if (sets.length > 10) sets = sets.slice(0, 10);
   localStorage.setItem(LS_SAVED_SETS, JSON.stringify(sets));
   updateSavedCount();
+  autoPushSaved("set", sets[0]);
   showToast(`화면에 보이는 ${CURRENT_GAMES.length}게임(${slipCnt}장)을 저장했어요!`);
 }
 
@@ -5751,6 +6034,7 @@ function updateSavedCount() {
   document.getElementById("savedCnt").textContent = games.length + sets.length;
   renderTopWinBoard();
   renderWebAllWinBoard();
+  renderSavedSyncNote();
 }
 
 function renderSaved() {
@@ -5805,18 +6089,27 @@ function renderSaved() {
 
 function removeSavedGame(idx) {
   const list = loadSavedGames();
+  const gone = list[idx];
   list.splice(idx, 1);
   localStorage.setItem(LS_SAVED_GAMES, JSON.stringify(list));
   updateSavedCount();
   renderSaved();
   renderSlips();
+  if (gone) autoDeleteSaved("star", gone);
 }
 
 function clearSavedGames() {
+  const gone = loadSavedGames();
   localStorage.removeItem(LS_SAVED_GAMES);
   updateSavedCount();
   renderSaved();
   renderSlips();
+  if (!Array.isArray(gone) || !gone.length) return;
+  gone.forEach(g => markSavedDeleted("star", g));
+  if (AUTH.user && SUPABASE_ENABLED) {
+    deleteSavedKindOnServer("star").catch(() => {});
+    scheduleSavedSync(2500);
+  }
 }
 
 function loadSavedSet(idx) {
@@ -5834,16 +6127,26 @@ function loadSavedSet(idx) {
 function removeSavedSet(idx) {
   let sets = [];
   try { sets = JSON.parse(localStorage.getItem(LS_SAVED_SETS) || "[]"); } catch {}
+  const gone = sets[idx];
   sets.splice(idx, 1);
   localStorage.setItem(LS_SAVED_SETS, JSON.stringify(sets));
   updateSavedCount();
   renderSaved();
+  if (gone) autoDeleteSaved("set", gone);
 }
 
 function clearSavedSets() {
+  let gone = [];
+  try { gone = JSON.parse(localStorage.getItem(LS_SAVED_SETS) || "[]"); } catch {}
   localStorage.removeItem(LS_SAVED_SETS);
   updateSavedCount();
   renderSaved();
+  if (!Array.isArray(gone) || !gone.length) return;
+  gone.forEach(s => markSavedDeleted("set", s));
+  if (AUTH.user && SUPABASE_ENABLED) {
+    deleteSavedKindOnServer("set").catch(() => {});
+    scheduleSavedSync(2500);
+  }
 }
 
 let CHECK_WIN_ONLY = true;
@@ -6036,7 +6339,7 @@ function switchTab(tab) {
   document.querySelectorAll(".panel").forEach(p => p.classList.toggle("active", p.id === `panel-${tab}`));
   if (tab === "check") { populateCheckSelectors(); renderWinCheck(); }
   if (tab === "stats") renderStats();
-  if (tab === "saved") renderSaved();
+  if (tab === "saved") { renderSaved(); scheduleSavedSync(300); }
   if (tab === "admin") refreshAdmin();
 }
 
@@ -6476,6 +6779,16 @@ refreshSmsLinks();
 renderGiveawayBanner();
 paintInstall();
 initAccount();
+
+/* 저장번호 자동 연동 — 화면으로 돌아오거나 인터넷이 다시 붙으면 한 번 더 맞추고,
+   화면이 보이는 동안 1분마다 조용히 확인합니다(로그아웃이면 서버 요청 없음). */
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) scheduleSavedSync(500);
+});
+window.addEventListener("online", () => scheduleSavedSync(500));
+setInterval(() => {
+  if (!document.hidden) scheduleSavedSync(0);
+}, 60000);
 
 // 문자 앱에서 돌아오면 나눠 보내기 창의 ✓ 보냄 표시를 다시 그립니다.
 window.addEventListener("pageshow", () => {
