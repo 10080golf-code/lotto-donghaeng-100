@@ -887,6 +887,79 @@ window.addEventListener('appinstalled', function () {
     flex-wrap: wrap;
   }
 
+  /* 보관 세트 — 방식(균형·이월·다출·3끝수·1끝수)별 구분·분리 보기 */
+  .set-filter-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0 0 10px;
+  }
+  .set-filter-chip {
+    font-size: 12px;
+    font-weight: 800;
+    padding: 6px 10px;
+    border-radius: 999px;
+    line-height: 1.2;
+  }
+  .set-filter-chip .cnt {
+    font-size: 11px;
+    font-weight: 700;
+    opacity: 0.72;
+  }
+  .set-filter-chip.zero { opacity: 0.55; }
+  .set-filter-chip[data-mf="balanced"] { border-color: #34d399; color: #047857; }
+  .set-filter-chip[data-mf="carry"] { border-color: #60a5fa; color: #1d4ed8; }
+  .set-filter-chip[data-mf="hotpair"] { border-color: #fb7185; color: #be123c; }
+  .set-filter-chip[data-mf="three"] { border-color: #a78bfa; color: #6d28d9; }
+  .set-filter-chip[data-mf="one"] { border-color: #f472b6; color: #be185d; }
+  .set-filter-chip.active[data-mf="balanced"] { background: linear-gradient(135deg, #059669 0%, #10b981 100%); border-color: #047857; color: #fff; }
+  .set-filter-chip.active[data-mf="carry"] { background: linear-gradient(135deg, #2563eb 0%, #3b82f6 100%); border-color: #1d4ed8; color: #fff; }
+  .set-filter-chip.active[data-mf="hotpair"] { background: linear-gradient(135deg, #e11d48 0%, #f43f5e 100%); border-color: #be123c; color: #fff; }
+  .set-filter-chip.active[data-mf="three"] { background: linear-gradient(135deg, #7c3aed 0%, #a855f7 100%); border-color: #6d28d9; color: #fff; }
+  .set-filter-chip.active[data-mf="one"] { background: linear-gradient(135deg, #db2777 0%, #ec4899 100%); border-color: #be185d; color: #fff; }
+  .set-filter-chip.active[data-mf="etc"] { background: linear-gradient(135deg, #475569 0%, #64748b 100%); border-color: #334155; color: #fff; }
+  .set-filter-chip.active .cnt { opacity: 0.9; }
+  @media (prefers-color-scheme: dark) {
+    .set-filter-chip[data-mf="balanced"] { color: #6ee7b7; }
+    .set-filter-chip[data-mf="carry"] { color: #93c5fd; }
+    .set-filter-chip[data-mf="hotpair"] { color: #fda4af; }
+    .set-filter-chip[data-mf="three"] { color: #c4b5fd; }
+    .set-filter-chip[data-mf="one"] { color: #f9a8d4; }
+    .set-filter-chip.active[data-mf]:not([data-mf="all"]) { color: #fff; }
+  }
+  .saved-set-title {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    font-weight: 700;
+    font-size: 13px;
+  }
+  .set-mode-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    font-size: 11px;
+    font-weight: 800;
+    padding: 2px 8px;
+    border-radius: 999px;
+    border: 1px solid;
+    white-space: nowrap;
+  }
+  .set-mode-badge.balanced { background: #ecfdf5; border-color: #34d399; color: #065f46; }
+  .set-mode-badge.carry { background: #eff6ff; border-color: #60a5fa; color: #1e40af; }
+  .set-mode-badge.hotpair { background: #fff1f2; border-color: #fb7185; color: #9f1239; }
+  .set-mode-badge.three { background: #f5f3ff; border-color: #a78bfa; color: #5b21b6; }
+  .set-mode-badge.one { background: #fdf2f8; border-color: #f472b6; color: #9d174d; }
+  .set-mode-badge.etc { background: var(--surface-2); border-color: var(--line); color: var(--ink-sub); }
+  @media (prefers-color-scheme: dark) {
+    .set-mode-badge.balanced { background: rgba(16, 185, 129, 0.16); border-color: #10b981; color: #6ee7b7; }
+    .set-mode-badge.carry { background: rgba(59, 130, 246, 0.16); border-color: #3b82f6; color: #93c5fd; }
+    .set-mode-badge.hotpair { background: rgba(244, 63, 94, 0.16); border-color: #f43f5e; color: #fda4af; }
+    .set-mode-badge.three { background: rgba(139, 92, 246, 0.18); border-color: #a78bfa; color: #c4b5fd; }
+    .set-mode-badge.one { background: rgba(236, 72, 153, 0.18); border-color: #f472b6; color: #f9a8d4; }
+  }
+
   .top-win-card {
     background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
     border: 1.5px solid #f59e0b;
@@ -2659,11 +2732,12 @@ window.addEventListener('appinstalled', function () {
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
         <div>
           <h3 class="stat-title">📦 보관한 20장 세트</h3>
-          <p class="stat-sub" style="margin-bottom:0;">‘세트 보관’으로 저장한 100게임 묶음이에요.</p>
+          <p class="stat-sub" style="margin-bottom:0;">‘세트 보관’으로 저장한 100게임 묶음이에요. 방식별로 골라 볼 수 있어요.</p>
         </div>
         <button class="chip" onclick="clearSavedSets()">비우기</button>
       </div>
     </div>
+    <div id="setFilterChips" class="set-filter-row" role="group" aria-label="보관 세트 방식별 보기"></div>
     <div id="savedSetsList"></div>
     <div style="margin:14px 0 4px;">
       <button type="button" class="btn-sec" onclick="switchTab('gen')" style="width:100%;">← 번호 생성 화면으로 돌아가기</button>
@@ -4878,13 +4952,18 @@ function savedClientKey(kind, snap) {
   return kind === "set" ? `set:${snap.id}` : `download:${snap.id}`;
 }
 
+/* 저장 항목 하나를 서버 행 모양으로 — 별표·세트·다운로드가 같은 열쇠 규칙을 쓰고,
+   세트·다운로드에는 뽑은 방식(균형·이월·다출·3끝수·1끝수)이 label·snapshot에 함께 실립니다. */
 function savedRowOf(kind, snap) {
   snap = snap || {};
   const games = kind === "star" ? [(Array.isArray(snap.nums) ? snap.nums : [])] : (Array.isArray(snap.games) ? snap.games : []);
+  const modeMeta = setModeMetaOf(snap);
   return {
     kind,
     client_key: savedClientKey(kind, snap),
-    label: kind === "star" ? "찜한 게임" : (kind === "set" ? (snap.mode || "보관 세트") : "다운로드 기록"),
+    label: kind === "star" ? "찜한 게임"
+      : (kind === "set" ? (snap.modeLabel || modeMeta.label)
+        : (snap.modeLabel ? "다운로드 · " + snap.modeLabel : "다운로드 기록")),
     round_target: Number(snap.roundTarget) || null,
     games,
     snapshot: snap
@@ -5889,7 +5968,16 @@ function recordDownloadedSet() {
   const games = CURRENT_GAMES.map(g => g.nums);
   const sig = `${roundTarget}|${games.map(n => n.join(",")).join(";")}`;
   if (list.length && list[0].sig === sig) return;
-  list.unshift({ id: Date.now(), roundTarget, games, sig, at: new Date().toISOString().slice(0, 10) });
+  list.unshift({
+    id: Date.now(),
+    roundTarget,
+    mode: CURRENT_MODE,
+    modeKey: setModeKeyOf({ mode: CURRENT_MODE }),
+    modeLabel: currentModeMeta().label,
+    games,
+    sig,
+    at: new Date().toISOString().slice(0, 10)
+  });
   if (list.length > 30) list = list.slice(0, 30);
   localStorage.setItem(LS_DOWNLOADED_SETS, JSON.stringify(list));
   autoPushSaved("download", list[0]);
@@ -5915,6 +6003,8 @@ function saveThreeEndSet() {
     id: Date.now(),
     roundTarget: STATS.latest.r + 1,
     mode: "3끝수 3개 조합",
+    modeKey: "three",
+    modeLabel: "3끝수 3개 조합",
     sheets: 1,
     games: THREE_END_GAMES.map(g => g.nums),
     at: new Date().toLocaleString("ko-KR", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" })
@@ -5934,6 +6024,8 @@ function saveOneEndSet() {
     id: Date.now(),
     roundTarget: STATS.latest.r + 1,
     mode: "1끝수 3개 조합",
+    modeKey: "one",
+    modeLabel: "1끝수 3개 조합",
     sheets: 1,
     games: ONE_END_GAMES.map(g => g.nums),
     at: new Date().toLocaleString("ko-KR", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" })
@@ -5953,6 +6045,8 @@ function saveCurrentSet() {
     id: Date.now(),
     roundTarget: STATS.latest.r + 1,
     mode: CURRENT_MODE,
+    modeKey: setModeKeyOf({ mode: CURRENT_MODE }),
+    modeLabel: currentModeMeta().label,
     sheets: slipCnt,
     games: CURRENT_GAMES.map(g => g.nums),
     at: new Date().toLocaleString("ko-KR", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" })
@@ -6054,6 +6148,54 @@ function renderInspectDetail() {
 }
 
 /* SAVED RENDER */
+/* 보관 세트의 조합 방식 — 균형·이월·다출·3끝수·1끝수를 이름·색으로 구분합니다. */
+const SET_MODE_META = {
+  balanced: { key: "balanced", emoji: "⚖️", short: "균형", label: "균형 추천" },
+  carry: { key: "carry", emoji: "🔁", short: "이월", label: "이월+동행 집중" },
+  hotpair: { key: "hotpair", emoji: "🔥", short: "다출", label: "다출현+최강궁합" },
+  three: { key: "three", emoji: "3️⃣", short: "3끝수", label: "3끝수 3개 조합" },
+  one: { key: "one", emoji: "1️⃣", short: "1끝수", label: "1끝수 3개 조합" },
+  etc: { key: "etc", emoji: "🗂️", short: "기존", label: "기존 저장" }
+};
+const SET_FILTER_KEYS = ["all", "balanced", "carry", "hotpair", "three", "one", "etc"];
+let SAVED_SET_FILTER = "all";
+
+/* 예전 기록(mode 없음 / 'balanced' 같은 코드 / '3끝수 3개 조합' 같은 글)을 모두 한 방식으로 읽습니다. */
+function setModeKeyOf(s) {
+  const raw = String((s && (s.modeKey || s.mode)) || "").trim();
+  if (!raw) return "etc";
+  if (raw === "balanced" || raw.includes("균형")) return "balanced";
+  if (raw === "carry" || raw.includes("이월")) return "carry";
+  if (raw === "hotpair" || raw.includes("다출")) return "hotpair";
+  if (raw === "three" || raw.includes("3끝수")) return "three";
+  if (raw === "one" || raw.includes("1끝수")) return "one";
+  return "etc";
+}
+function setModeMetaOf(s) { return SET_MODE_META[setModeKeyOf(s)] || SET_MODE_META.etc; }
+function currentModeMeta() { return SET_MODE_META[CURRENT_MODE] || SET_MODE_META.balanced; }
+
+function setSavedSetFilter(key) {
+  SAVED_SET_FILTER = SET_FILTER_KEYS.includes(key) ? key : "all";
+  renderSaved();
+}
+
+/* 방식별 건수 칩 — 전체 / 균형 / 이월 / 다출 / 3끝수 / 1끝수 (+ 예전 기록이 있으면 기존) */
+function renderSetModeChips(sets) {
+  const el = document.getElementById("setFilterChips");
+  if (!el) return;
+  const cnt = { all: sets.length, balanced: 0, carry: 0, hotpair: 0, three: 0, one: 0, etc: 0 };
+  sets.forEach(s => { const k = setModeKeyOf(s); cnt[k] = (cnt[k] || 0) + 1; });
+  const keys = ["all", "balanced", "carry", "hotpair", "three", "one"];
+  if (cnt.etc > 0) keys.push("etc");
+  el.innerHTML = keys.map(k => {
+    const n = k === "all" ? sets.length : cnt[k];
+    const label = k === "all" ? "전체" : `${SET_MODE_META[k].emoji} ${SET_MODE_META[k].short}`;
+    const active = SAVED_SET_FILTER === k ? " active" : "";
+    const zero = k !== "all" && n === 0 ? " zero" : "";
+    return `<button type="button" class="chip set-filter-chip${active}${zero}" data-mf="${k}" aria-pressed="${active ? "true" : "false"}" onclick="setSavedSetFilter('${k}')">${label} <span class="cnt">(${n})</span></button>`;
+  }).join("");
+}
+
 function updateSavedCount() {
   const games = loadSavedGames();
   let sets = [];
@@ -6091,25 +6233,41 @@ function renderSaved() {
 
   let sets = [];
   try { sets = JSON.parse(localStorage.getItem(LS_SAVED_SETS) || "[]"); } catch {}
+  if (!Array.isArray(sets)) sets = [];
   const sEl = document.getElementById("savedSetsList");
+  renderSetModeChips(sets);
   if (!sets.length) {
     sEl.innerHTML = `<div class="empty-box">보관한 세트가 아직 없어요.</div>`;
   } else {
-    sEl.innerHTML = sets.map((s, idx) => `
+    /* 방식별 분리 보기 — 전체가 아니면 고른 방식의 세트만 남깁니다(번호는 원래 순서 그대로). */
+    const items = sets.map((s, idx) => ({ s, idx }))
+      .filter(({ s }) => SAVED_SET_FILTER === "all" || setModeKeyOf(s) === SAVED_SET_FILTER);
+    if (!items.length) {
+      const m = SET_MODE_META[SAVED_SET_FILTER] || SET_MODE_META.etc;
+      sEl.innerHTML = `<div class="empty-box">${m.emoji} ${m.label} 방식으로 보관한 세트가 아직 없어요.<br><button class="chip" style="margin-top:8px;" onclick="setSavedSetFilter('all')">전체 보기</button></div>`;
+    } else {
+      sEl.innerHTML = items.map(({ s, idx }) => {
+        const m = setModeMetaOf(s);
+        const games = Array.isArray(s.games) ? s.games : [];
+        return `
       <div class="saved-item">
-        <div>
-          <div style="font-weight:700;font-size:13px;">${s.mode && s.mode.includes("끝수") ? s.mode + " · " : ""}${s.roundTarget}회 대비 · ${s.sheets}장 (${s.games.length}게임)</div>
-          <div style="font-size:11px;color:var(--ink-sub);">${s.at}</div>
+        <div style="min-width:0;">
+          <div class="saved-set-title">
+            <span class="set-mode-badge ${m.key}">${m.emoji} ${m.label}</span>
+            <span>${s.roundTarget}회 대비 · ${s.sheets}장 (${games.length}게임)</span>
+          </div>
+          <div style="font-size:11px;color:var(--ink-sub);">${s.at || ""}</div>
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
-          <a class="chip" style="padding:5px 10px;font-size:11px;background:var(--teal-soft);color:var(--teal);text-decoration:none;" href="${smsFirstChunkHref('set', idx)}" onclick="return sendSms('set', event, ${idx})">${s.games.length > SMS_CHUNK_SIZE ? `📱 문자 ${Math.ceil(s.games.length / SMS_CHUNK_SIZE)}통` : "📱 문자"}</a>
+          <a class="chip" style="padding:5px 10px;font-size:11px;background:var(--teal-soft);color:var(--teal);text-decoration:none;" href="${smsFirstChunkHref('set', idx)}" onclick="return sendSms('set', event, ${idx})">${games.length > SMS_CHUNK_SIZE ? `📱 문자 ${Math.ceil(games.length / SMS_CHUNK_SIZE)}통` : "📱 문자"}</a>
           <button class="chip" style="padding:5px 10px;font-size:11px;" onclick="shareSavedSet(${idx})">🔗 공유</button>
           <button class="chip" style="padding:5px 10px;font-size:11px;" onclick="openCheckForSet(${idx})">🎯 당첨확인</button>
           <button class="chip" style="padding:5px 10px;font-size:11px;" onclick="loadSavedSet(${idx})">불러오기</button>
           <button class="chip" style="padding:5px 10px;font-size:11px;" onclick="removeSavedSet(${idx})">삭제</button>
         </div>
       </div>
-    `).join("");
+    `;}).join("");
+    }
   }
   updateSavedPickBtn();
 }
@@ -6210,8 +6368,8 @@ function populateCheckSelectors() {
 
   let tOpts = "";
   sets.forEach((s, idx) => {
-    const tag = s.mode && s.mode.includes("끝수") ? s.mode + " · " : "";
-    tOpts += `<option value="set:${idx}">${tag}보관 세트 #${idx + 1} (${s.roundTarget}회 대비 · ${s.games.length}게임)</option>`;
+    const m = setModeMetaOf(s);
+    tOpts += `<option value="set:${idx}">${m.emoji} ${m.label} · 보관 세트 #${idx + 1} (${s.roundTarget}회 대비 · ${(s.games || []).length}게임)</option>`;
   });
   if (savedGames.length) {
     tOpts += `<option value="starred">⭐ 찜한 개별 게임 (${savedGames.length}게임)</option>`;
