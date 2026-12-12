@@ -269,3 +269,25 @@ select nickname, email, referral_code, is_admin, membership_until from public.lo
 | supabase-js | CDN 로드·클라이언트 생성·세션 확인까지 콘솔 오류 0 |
 | 카카오 로그인 버튼 | `https://<ref>.supabase.co/auth/v1/authorize?provider=kakao&redirect_to=…` 로 이동 (12/12 검증) |
 | 남은 설정 | Supabase Kakao provider **OFF** → 9-3 을 켜야 실제 로그인 성공 |
+
+---
+
+## 11. 🎁 첫 가입 1주일 무료 체험 자동 지급 (2026-12-12 추가)
+
+처음 카카오 로그인으로 가입하면 **1주일(7일) 무료 체험**이 자동으로 시작됩니다.
+**초대 링크(`?ref=`)가 없어도**(유튜브·검색·주소 직접 입력) 똑같이 7일이 붙습니다.
+
+- **서버(필수)** — Supabase SQL Editor 에 `downloads/로또_가입1주체험.sql` 을 **한 번만** 실행.
+  이미 `supabase_lotto.sql` 을 다시 실행해도 같은 내용이 들어 있습니다.
+  - 가입 트리거 `lotto_handle_new_user` · 로그인 함수 `lotto_ensure_profile` 이
+    `membership_until = now() + 7일`, `trial_granted_at = now()` 를 넣습니다.
+  - 한 번도 체험을 받지 않은 기존 회원은 **다음 로그인 때 딱 한 번** 7일을 받습니다
+    (이용권이 있거나 만료된 회원, 관리자가 해제한 회원은 그대로).
+  - 실행 전에도 화면은 그대로 뜨고, 그때는 예전처럼 「무료 체험 7일 시작(테스트)」 버튼이 보입니다.
+- **화면** — 첫 체험 중인 회원은 상단에 `🎁 첫 가입 1주일 무료 체험 중 · ~2026.12.19 (D-7)`,
+  멤버십 창에 `🎁 첫 가입 1주일 무료 체험 자동 적용` 카드가 뜨고, 시험용 체험 버튼 대신
+  `✅ 무료 체험 이용 중 — …까지` 잠금 버튼이 보입니다.
+- **친구 소개와 함께** — 소개 1명당 추천인 `membership_until` 이 **+7일** 쌓이고,
+  5명 이상이면 2027-02-28 23:59:59 까지로 늘어납니다(기존 규칙 그대로).
+- **관리자 탭 → 회원 관리** — 7일 체험만 받은 회원은 `🎁 1주 체험 중 · ~날짜 (D-n)` 으로 구분됩니다.
+- **검증** — `LD_LIBRARY_PATH=/workspace/.libs python3 test/test_signup_trial.py` (36항목)
