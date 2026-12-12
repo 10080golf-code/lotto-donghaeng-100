@@ -10,13 +10,21 @@
   var KEY = '__MOCK_LOTTO__';
 
   function seed() {
+    /* 🎁 첫 가입 1주일 무료 체험 — 서버가 가입 즉시 넣는 값(membership_until = +7일,
+       trial_granted_at = 가입시각)을 그대로 흉내 냅니다. */
+    var nowMs = Date.now();
+    var trialStart = new Date(nowMs - 60 * 1000).toISOString();           /* 방금 가입 */
+    var trialEnd = new Date(nowMs - 60 * 1000 + 7 * 86400000).toISOString();
     return {
       user: { id: 'u-1', email: 'a@test.kr', user_metadata: { nickname: '청풍' } },
       members: [
         { id: 'u-1', nickname: '청풍', email: 'a@test.kr', referral_code: 'A1234', is_admin: true,
-          membership_until: null, created_at: '2026-11-05T01:00:00.000Z' },
+          membership_until: null, trial_granted_at: null, created_at: '2026-11-05T01:00:00.000Z' },
         { id: 'u-2', nickname: '나그네', email: 'b@test.kr', referral_code: 'B2345', is_admin: false,
-          membership_until: null, created_at: '2026-12-01T02:00:00.000Z' }
+          membership_until: null, trial_granted_at: null, created_at: '2026-12-01T02:00:00.000Z' },
+        /* u-3 · 초대 코드 없이(유튜브·검색) 가입해 첫 1주일 체험을 받은 신규 회원 */
+        { id: 'u-3', nickname: '새싹', email: 'c@test.kr', referral_code: 'C3456', is_admin: false,
+          membership_until: trialEnd, trial_granted_at: trialStart, created_at: trialStart }
       ],
       deposits: [],
       posts: [],

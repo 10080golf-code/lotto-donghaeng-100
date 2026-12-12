@@ -14,7 +14,9 @@
 --                   approve_deposit_request(30일 무제한 승인),
 --                   reject_deposit_request, lotto_admin_stats,
 --                   lotto_my_summary, lotto_ensure_profile, grant_membership
---    5) 프로모션  : ~2027-02-28 까지 실제 가입 1명당 추천인 7일 무제한 적립
+--    5) 프로모션  : 🎁 첫 가입 시 1주일(7일) 무료 체험 자동 지급
+--                   (추천코드 ?ref= 없이 유튜브·검색으로 가입해도 똑같이 7일)
+--                   ~2027-02-28 까지 실제 가입 1명당 추천인 7일 무제한 적립
 --                   (5명 이상 소개 시 2027-02-28 23:59:59 까지 100% 무료)
 --
 --  실행 뒤 할 일
@@ -36,6 +38,7 @@ create table if not exists public.lotto_profiles (
   referral_code    text unique,
   referred_by      uuid references public.lotto_profiles(id) on delete set null,
   membership_until timestamptz,
+  trial_granted_at timestamptz,
   is_admin         boolean not null default false,
   created_at       timestamptz not null default now()
 );
@@ -46,6 +49,8 @@ alter table public.lotto_profiles add column if not exists nickname         text
 alter table public.lotto_profiles add column if not exists referral_code    text;
 alter table public.lotto_profiles add column if not exists referred_by      uuid references public.lotto_profiles(id) on delete set null;
 alter table public.lotto_profiles add column if not exists membership_until timestamptz;
+-- 🎁 첫 가입 1주일 무료 체험을 지급한 시각 (한 회원당 한 번만 기록)
+alter table public.lotto_profiles add column if not exists trial_granted_at timestamptz;
 alter table public.lotto_profiles add column if not exists is_admin         boolean not null default false;
 alter table public.lotto_profiles add column if not exists created_at       timestamptz not null default now();
 
@@ -85,7 +90,9 @@ security definer
 set search_path = public, pg_temp
 as $$
 begin
-  insert into public.lotto_profiles (id, email, nickname, referral_code)
+  /* 🎁 첫 가입 1주일 무료 체험 — 초대 코드(?ref=)로 들어왔든, 유튜브·검색·주소로
+     들어왔든 똑같이 7일을 자동으로 줍니다. 추천인 혜택은 이 위에 따로 쌓입니다. */
+  insert into public.lotto_profiles (id, email, nickname, referral_code, membership_until, trial_granted_at)
   values (
     new.id,
     new.email,
@@ -96,7 +103,9 @@ begin
       nullif(split_part(coalesce(new.email, ''), '@', 1), ''),
       '회원'
     ),
-    public.lotto_gen_code()
+    public.lotto_gen_code(),
+    now() + interval '7 days',
+    now()
   )
   on conflict (id) do nothing;
   return new;
@@ -109,6 +118,8 @@ create trigger lotto_on_auth_user_created
   for each row execute function public.lotto_handle_new_user();
 
 -- 이 SQL 을 넣기 전에 이미 가입해 있던 회원도 프로필을 채워 둡니다.
+--   · 이용권(membership_until)은 건드리지 않습니다. 체험 이력이 없는 기존 회원은
+--     다음 로그인 때 lotto_ensure_profile() 이 딱 한 번 7일 체험을 드립니다.
 do $$
 declare
   r record;
@@ -158,14 +169,27 @@ begin
   end if;
   select * into v_me from public.lotto_profiles where id = v_uid;
   if v_me.id is null then
-    insert into public.lotto_profiles (id, email, nickname, referral_code)
+    /* 트리거 이전 가입 등 — 프로필을 만들며 🎁 1주일 무료 체험도 함께 줍니다. */
+    insert into public.lotto_profiles (id, email, nickname, referral_code, membership_until, trial_granted_at)
     values (
       v_uid,
       (select email from auth.users where id = v_uid),
       '회원',
-      public.lotto_gen_code()
+      public.lotto_gen_code(),
+      now() + interval '7 days',
+      now()
     )
     on conflict (id) do nothing;
+    select * into v_me from public.lotto_profiles where id = v_uid;
+  elsif v_me.membership_until is null and v_me.trial_granted_at is null then
+    /* 🎁 아직 체험을 한 번도 받지 않은 기존 회원 — 이 한 번만 7일
+       (조건을 다시 확인하므로 동시에 두 번 들어와도 중복 지급되지 않습니다) */
+    update public.lotto_profiles
+       set membership_until = now() + interval '7 days',
+           trial_granted_at = now()
+     where id = v_uid
+       and membership_until is null
+       and trial_granted_at is null;
     select * into v_me from public.lotto_profiles where id = v_uid;
   end if;
   return v_me;
@@ -343,6 +367,7 @@ grant execute on function public.lotto_set_nickname(text) to authenticated;
 --   · 이미 추천인이 있으면 다시 적립하지 않습니다 (한 사람 한 번).
 --   · 자기 코드는 등록되지 않습니다.
 --   · 2027-02-28 까지: 추천인 이용권을 (지금 또는 기존 만료일 중 늦은 시각) + 7일.
+--     · 추천인이 첫 가입 1주일 체험 중이면 그 체험 위에 7일이 더해집니다 (14일).
 --   · 친구 5명 이상 소개되면 추천인 이용권을 2027-02-28 23:59:59 까지로 연장.
 create or replace function public.register_referral(ref_code text)
 returns jsonb
@@ -575,6 +600,7 @@ begin
       'referral_code', v_me.referral_code,
       'referred_by', v_me.referred_by,
       'membership_until', v_me.membership_until,
+      'trial_granted_at', v_me.trial_granted_at,
       'is_admin', v_me.is_admin,
       'created_at', v_me.created_at
     ),
