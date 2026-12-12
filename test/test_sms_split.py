@@ -133,6 +133,7 @@ def main():
         page.route("**/supabase-js*/**", lambda r: r.abort())
         page.route("**/config.js", lambda r: r.fulfill(status=200, content_type="application/javascript", body=CONFIG_JS))
         seed_storage(page, {"lotto_sms_phone_v1": PHONE, "lotto_saved_games_v1": saved_games_js})
+        NR = page.evaluate("STATS.latest.r + 1")   # 머리말에 쓰는 다음 회차
 
         # ---------------- 100게임(20장) 기본 화면 ----------------
         label = page.locator("#smsSendLink").inner_text()
@@ -143,8 +144,8 @@ def main():
         first_body = sms_body(href)
         first = body_games(first_body)
         check("100게임 — 1차 미리보기 본문은 35게임(7장)", len(first) == 35, len(first))
-        check("100게임 — 1차 머리말이 '[동행수100 1254회 1~7장]'",
-              first_body.split("\n")[0] == "[동행수100 1254회 1~7장]", first_body.split("\n")[0])
+        check(f"100게임 — 1차 머리말이 '[동행수100 {NR}회 1~7장]'",
+              first_body.split("\n")[0] == f"[동행수100 {NR}회 1~7장]", first_body.split("\n")[0])
         check("100게임 — 1차는 1번부터", first_body.split("\n")[1].startswith("1: "), first_body.split("\n")[1])
 
         page.click("#smsSendLink")
@@ -189,8 +190,8 @@ def main():
         longest = max(len(b) for b in bodies)
         check("나눠 보내기 창 — 한 통 본문 1,000자 이하(40게임에서 잘리던 분량보다 짧게)",
               longest <= 1000, longest)
-        check("나눠 보내기 창 — 3차 머리말 '[동행수100 1254회 15~20장]'",
-              bodies[2].split("\n")[0] == "[동행수100 1254회 15~20장]", bodies[2].split("\n")[0])
+        check(f"나눠 보내기 창 — 3차 머리말 '[동행수100 {NR}회 15~20장]'",
+              bodies[2].split("\n")[0] == f"[동행수100 {NR}회 15~20장]", bodies[2].split("\n")[0])
         check("나눠 보내기 창 — 라벨 1차 1~7장 35게임",
               "1차" in row_info[0]["label"] and "1~7장" in row_info[0]["label"] and "35게임" in row_info[0]["label"],
               row_info[0]["label"])
@@ -305,8 +306,8 @@ def main():
         check("5게임 — 버튼이 나눔 안내 없이 기본", "나눠" not in one_label, one_label)
         one_body = sms_body(page.get_attribute("#smsSendLink", "href"))
         check("5게임 — 본문 5게임 한 통", len(body_games(one_body)) == 5, one_body.count("\n"))
-        check("5게임 — 머리말 '[동행수100 1254회 1장]'",
-              one_body.split("\n")[0] == "[동행수100 1254회 1장]", one_body.split("\n")[0])
+        check(f"5게임 — 머리말 '[동행수100 {NR}회 1장]'",
+              one_body.split("\n")[0] == f"[동행수100 {NR}회 1장]", one_body.split("\n")[0])
 
         # ---------------- 3끝수·1끝수는 그대로 한 통 ----------------
         three = sms_body(page.get_attribute("#smsThreeLink", "href"))
@@ -353,7 +354,7 @@ def main():
         ios_body = sms_body(ios_row)
         check("아이폰 — 2차 본문 36~70번 35게임",
               len(body_games(ios_body)) == 35 and ios_body.split("\n")[1].startswith("36: ")
-              and ios_body.split("\n")[0] == "[동행수100 1254회 8~14장]",
+              and ios_body.split("\n")[0] == f"[동행수100 {NR}회 8~14장]",
               ios_body[:60])
         check("아이폰 — 콘솔 오류 없음", not ios_errors, str(ios_errors[:3]))
         page2.screenshot(path=str(ROOT / "shots" / "sms_split_ios_390.png"))

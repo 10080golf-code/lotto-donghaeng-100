@@ -101,6 +101,8 @@ def main():
     with sync_playwright() as pw:
         browser = pw.chromium.launch()
         page = new_page(browser, errors)
+        # 다음 회차는 내장 데이터에서 계산합니다(회차가 늘어도 테스트가 따라가도록).
+        NR = page.evaluate("(window.STATS && STATS.latest) ? STATS.latest.r + 1 : 1255")
         page.evaluate("window.__MOCK__.logout()")
         page.evaluate("refreshAccount()")
         page.wait_for_timeout(600)
@@ -142,27 +144,27 @@ def main():
 
         # ---------------- 3) 병합 안내 토스트는 한 번만 ----------------
         page.evaluate("window.__toasts = []; const __o = showToast; window.showToast = (m) => { window.__toasts.push(m); __o(m); };")
-        page.evaluate("""(() => {
+        page.evaluate(f"""(() => {{
           const db = window.__MOCK__.DB;
-          db.saved.push({ user_id: 'u-1', kind: 'star', client_key: 'star:1254:7,8,9,10,11,12',
+          db.saved.push({{ user_id: 'u-1', kind: 'star', client_key: 'star:{NR}:7,8,9,10,11,12',
             label: '찜한 게임', games: [[7,8,9,10,11,12]],
-            snapshot: { nums: [7,8,9,10,11,12], roundTarget: 1254, at: '2026-12-10' },
-            updated_at: new Date().toISOString() });
+            snapshot: {{ nums: [7,8,9,10,11,12], roundTarget: {NR}, at: '2026-12-10' }},
+            updated_at: new Date().toISOString() }});
           window.__MOCK__.save();
-        })()""")
+        }})()""")
         page.evaluate("syncSavedNumbers({ force: true })")
         page.wait_for_timeout(500)
         toasts = [t for t in page.evaluate("window.__toasts") if t and "맞췄어요" in t]
         check("병합 — 다른 기기 번호가 이 기기에도", len(local_stars(page)) == 2, local_stars(page))
         check("병합 — 안내 토스트 1회", len(toasts) == 1, toasts)
-        page.evaluate("""(() => {
+        page.evaluate(f"""(() => {{
           const db = window.__MOCK__.DB;
-          db.saved.push({ user_id: 'u-1', kind: 'star', client_key: 'star:1254:13,14,15,16,17,18',
+          db.saved.push({{ user_id: 'u-1', kind: 'star', client_key: 'star:{NR}:13,14,15,16,17,18',
             label: '찜한 게임', games: [[13,14,15,16,17,18]],
-            snapshot: { nums: [13,14,15,16,17,18], roundTarget: 1254, at: '2026-12-10' },
-            updated_at: new Date().toISOString() });
+            snapshot: {{ nums: [13,14,15,16,17,18], roundTarget: {NR}, at: '2026-12-10' }},
+            updated_at: new Date().toISOString() }});
           window.__MOCK__.save();
-        })()""")
+        }})()""")
         page.evaluate("syncSavedNumbers({ force: true })")
         page.wait_for_timeout(500)
         toasts = [t for t in page.evaluate("window.__toasts") if t and "맞췄어요" in t]
@@ -170,14 +172,14 @@ def main():
         check("병합 — 새 항목은 조용히 합쳐짐", len(local_stars(page)) == 3, local_stars(page))
 
         # ---------------- 3-1) 관리자여도 다른 회원 저장번호는 섞이지 않음 ----------------
-        page.evaluate("""(() => {
+        page.evaluate(f"""(() => {{
           const db = window.__MOCK__.DB;
-          db.saved.push({ user_id: 'u-2', kind: 'star', client_key: 'star:1254:40,41,42,43,44,45',
+          db.saved.push({{ user_id: 'u-2', kind: 'star', client_key: 'star:{NR}:40,41,42,43,44,45',
             label: '찜한 게임', games: [[40,41,42,43,44,45]],
-            snapshot: { nums: [40,41,42,43,44,45], roundTarget: 1254, at: '2026-12-10' },
-            updated_at: new Date().toISOString() });
+            snapshot: {{ nums: [40,41,42,43,44,45], roundTarget: {NR}, at: '2026-12-10' }},
+            updated_at: new Date().toISOString() }});
           window.__MOCK__.save();
-        })()""")
+        }})()""")
         before = len(saved_calls(page))
         page.evaluate("syncSavedNumbers({ force: true })")
         page.wait_for_timeout(500)
@@ -188,18 +190,18 @@ def main():
             ",".join(str(n) for n in g["nums"]) == "40,41,42,43,44,45" for g in local_stars(page)), len(local_stars(page)))
 
         # ---------------- 3-2) 다른 기기에서 지운 번호는 이 기기에서도 사라짐 ----------------
-        page.evaluate("""(() => {
+        page.evaluate(f"""(() => {{
           const db = window.__MOCK__.DB;
-          db.saved = db.saved.filter(r => r.client_key !== 'star:1254:1,2,3,4,5,6');
+          db.saved = db.saved.filter(r => r.client_key !== 'star:{NR}:1,2,3,4,5,6');
           window.__MOCK__.save();
-        })()""")
+        }})()""")
         page.evaluate("syncSavedNumbers({ force: true })")
         page.wait_for_timeout(500)
         check("다른 기기에서 삭제 — 이 기기에서도 사라짐", not any(
             ",".join(str(n) for n in g["nums"]) == "1,2,3,4,5,6" for g in local_stars(page)), local_stars(page))
         check("다른 기기에서 삭제 — 저장 개수도 줄어듦", len(local_stars(page)) == 2, len(local_stars(page)))
         check("다른 기기에서 삭제 — 지운 번호를 다시 올리지 않음", not any(
-            str(r.get("client_key")) == "star:1254:1,2,3,4,5,6" for r in saved_rows(page)), len(saved_rows(page)))
+            str(r.get("client_key")) == f"star:{NR}:1,2,3,4,5,6" for r in saved_rows(page)), len(saved_rows(page)))
 
         # ---------------- 4) 저장하는 순간 서버 upsert ----------------
         before = len(saved_calls(page))
@@ -245,9 +247,9 @@ def main():
         # 다른 기기가 같은 번호를 다시 올린 상황
         page.evaluate(f"""(() => {{
           const db = window.__MOCK__.DB;
-          db.saved.push({{ user_id: 'u-1', kind: 'star', client_key: 'star:1254:{target}',
+          db.saved.push({{ user_id: 'u-1', kind: 'star', client_key: 'star:{NR}:{target}',
             label: '찜한 게임', games: [[{target}]],
-            snapshot: {{ nums: [{target}], roundTarget: 1254, at: '2026-12-10' }},
+            snapshot: {{ nums: [{target}], roundTarget: {NR}, at: '2026-12-10' }},
             updated_at: new Date().toISOString() }});
           window.__MOCK__.save();
         }})()""")
