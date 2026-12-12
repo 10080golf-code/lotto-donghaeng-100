@@ -105,6 +105,11 @@ def check_sql():
 def main():
     check_sql()
 
+    # 새 SQL 미실행 서버(42703)에서도 관리자 화면이 열리도록 memRes 를 재할당 가능한 let 으로 받는지
+    html = (ROOT / "index.html").read_text(encoding="utf-8")
+    check("소스 — refreshAdmin() 의 회원 조회 결과를 let 으로 받음(재할당 가능)",
+          "let [statsRes, depRes, memRes]" in html and "const [statsRes, depRes, memRes]" not in html)
+
     socketserver.TCPServer.allow_reuse_address = True
     httpd = socketserver.TCPServer(("127.0.0.1", PORT), Handler)
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
@@ -181,6 +186,27 @@ def main():
         lst = page.locator("#admMemberList").inner_text()
         check("관리자 — 1주 체험 회원 구분 표시", "🎁 1주 체험 중" in lst, lst.replace("\n", " ")[:200])
         check("관리자 — 이용권 없는 회원은 그대로", "🎫 이용권 없음" in lst, lst.replace("\n", " ")[:200])
+
+        # ---------------- 새 SQL 미실행 서버(trial_granted_at 열 없음 · 42703) ----------------
+        # 이 경우 refreshAdmin() 은 열을 빼고 회원 목록을 다시 읽어야 합니다.
+        # (예전 const 재할당 오류 = "로또관리자 안열려" 가 나던 자리)
+        page.evaluate("window.__MOCK__.noTrialColumn = true")
+        page.evaluate("refreshAdmin()")
+        page.wait_for_timeout(1600)
+        admin_body = page.locator("#adminBody").inner_text()
+        check("관리자(열 없음) — '불러오지 못했어요' 없이 화면이 열림", "불러오지 못했" not in admin_body,
+              admin_body.replace("\n", " ")[:200])
+        check("관리자(열 없음) — const 재할당 오류 문구 없음",
+              "Assignment to constant" not in admin_body, admin_body.replace("\n", " ")[:200])
+        has_list = page.locator("#admMemberList").count() > 0
+        lst2 = page.locator("#admMemberList").inner_text() if has_list else ""
+        check("관리자(열 없음) — 회원 목록이 그대로 보임", has_list and "청풍" in lst2 and "새싹" in lst2,
+              lst2.replace("\n", " ")[:200])
+        check("관리자(열 없음) — 1주 체험 표시는 열이 있어야 하므로 '이용 중'으로 안전 표시",
+              "🎁 1주 체험 중" not in lst2 and "이용" in lst2, lst2.replace("\n", " ")[:200])
+        check("관리자(열 없음) — 전체 회원 수 요약 표시", "전체 회원" in admin_body,
+              admin_body.replace("\n", " ")[:200])
+        page.evaluate("window.__MOCK__.noTrialColumn = false")
 
         # ---------------- 이용권 없는 기존 회원 (u-2) ----------------
         page.evaluate("window.__MOCK__.login('u-2')")

@@ -41,7 +41,10 @@
   }
 
   var state = {
-    DB: DB, calls: [], user: DB.user, noNickRpc: false, noPostsTable: false, save: save,
+    DB: DB, calls: [], user: DB.user, noNickRpc: false, noPostsTable: false,
+    /* 새 SQL(downloads/로또_가입1주체험.sql)을 아직 실행하지 않은 서버 —
+       lotto_profiles 에 trial_granted_at 열이 없어(42703) 그 열을 고르면 오류가 납니다. */
+    noTrialColumn: false, save: save,
     login: function (id) {
       var m = DB.members.filter(function (x) { return x.id === (id || 'u-1'); })[0];
       state.user = { id: m.id, email: m.email, user_metadata: { nickname: m.nickname } };
@@ -103,6 +106,16 @@
   }
 
   function run(q) {
+    /* trial_granted_at 열이 아직 없는 서버(새 SQL 미실행)를 흉내 냅니다 — __MOCK__.noTrialColumn = true
+       실제 PostgREST 응답과 같은 code 42703 · message 를 돌려줍니다. */
+    if (q.table === 'lotto_profiles' && state.noTrialColumn && q.mode === 'select'
+        && !(q.opts && q.opts.head) && String(q.cols || '').indexOf('trial_granted_at') >= 0) {
+      return { data: null, count: null, error: {
+        code: '42703',
+        message: 'column lotto_profiles.trial_granted_at does not exist',
+        details: null, hint: null
+      } };
+    }
     /* 경품 게시판 표가 아직 없는 서버(SQL 미실행)를 흉내 냅니다 — __MOCK__.noPostsTable = true */
     if (q.table === 'lotto_event_posts' && state.noPostsTable) {
       return { data: null, count: null, error: {
@@ -111,6 +124,10 @@
       } };
     }
     var list = table(q.table).filter(function (r) { return sameRow(r, q.filters); });
+    /* 열이 없는 서버에서는 PostgREST 처럼 그 열이 빠진 채로 돌아옵니다. */
+    if (q.table === 'lotto_profiles' && state.noTrialColumn) {
+      list = list.map(function (r) { var o = Object.assign({}, r); delete o.trial_granted_at; return o; });
+    }
     if (q.opts && q.opts.head) return { data: null, count: list.length, error: null };
     if (q.mode === 'update') {
       var changed = 0;

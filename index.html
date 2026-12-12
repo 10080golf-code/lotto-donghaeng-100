@@ -4750,7 +4750,10 @@ async function refreshAdmin() {
   box.innerHTML = `<div class="adm-note">관리자 자료를 불러오는 중…</div>`;
   try {
     const sb = await getSB();
-    const [statsRes, depRes, memRes] = await Promise.all([
+    /* memRes 는 아래에서 'trial_granted_at 열 없음' 오류일 때 열을 빼고 다시 읽으며
+       재할당되므로 const 가 아니라 let 으로 받습니다. (const 였을 때 이 재할당이
+       "Assignment to constant variable" 오류를 내 관리자 화면 전체가 열리지 않았습니다.) */
+    let [statsRes, depRes, memRes] = await Promise.all([
       sb.rpc("lotto_admin_stats"),
       sb.from("lotto_deposit_requests")
         .select("id,user_id,depositor_name,amount,status,proof_path,memo,created_at,reviewed_at")
