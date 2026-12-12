@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://10080golf-code.github.io/lotto-donghaeng-100/sitemap.xml
