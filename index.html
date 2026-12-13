@@ -7349,6 +7349,9 @@ function syncWinHistory() {
   }
 
   if (changed) saveWinHistory(h);
+
+  /* 확정 1~5등은 서버(전 회원 누적 당첨)에도 올립니다 — 실패하면 조용히 넘어갑니다. */
+  scheduleGlobalWinPush();
   return h;
 }
 
@@ -7401,9 +7404,192 @@ function renderTopWinBoard() {
   `;
 }
 
-/* 🌐 웹 전체 누적 당첨 : 이 기기에서 생성·보관·다운로드·찜한 모든 번호를 회차별로 누적 집계 */
+/* 🌐 웹 전체 누적 당첨 : 이 기기에서 생성·보관·다운로드·찜한 모든 번호 + 전 회원 합산(서버)
+   2026-12-13 — Supabase(lotto_global_wins)에 전 회원이 확인한 1~5등을 쌓고,
+   이 카드는 그 합산을 보여 줍니다. SQL 을 아직 실행하지 않았거나 오프라인이면
+   조용히 이 기기 누적(localStorage 영구 이력)으로 보여 줍니다. */
 const LS_GEN_HISTORY = "lotto_gen_history_v1";
 let WEB_ALL_ROUND_FILTER = "all";
+
+/* ================= 🌐 전 회원 누적 당첨 — 서버 합산 (2026-12-13) =================
+   · 확정된 1~5등(로컬 saved·생성 모두)을 회원 DB(lotto_global_wins)에 올립니다.
+     - 로그인: 회원(user_id) 기준 · 로그인 전: 이 기기 열쇠(client_id) 기준
+     - 같은 사람이 같은 회차·같은 번호를 여러 번 채점해도 서버에서 한 번만 셉니다.
+   · 카드에는 get_lotto_global_wins 결과(전체/회차별)를 그립니다.
+   · 함수가 없거나(SQL 미실행) 네트워크가 끊겨도 콘솔 오류 없이 기기 누적으로 동작합니다. */
+const LS_CLIENT_ID     = "lotto_client_id_v1";     // 로그인 전 이 기기를 알아보는 열쇠
+const LS_GLOBAL_SENT   = "lotto_global_wins_sent_v1";  // 이미 서버에 올린 당첨 표시
+const GLOBAL_CACHE_MS  = 20000;                    // 서버 합산 다시 받기까지
+const GLOBAL_RETRY_MS  = 8000;                     // 실패 뒤 다시 시도까지
+const GLOBAL_MAX_ITEMS = 200;                      // 한 번에 올리는 최대 건수 (SQL 상한 300)
+
+let GLOBAL_PUSH  = { timer: 0, busy: false, off: false, failUntil: 0, waits: 0 };
+let GLOBAL_RECHECK = 0;                   // SQL 미실행 판단 뒤 5분 뒤 한 번 더 확인
+let WEB_GLOBAL   = Object.create(null);   // scope('all'|'1254') → { counts:{1..5}, total, rounds }
+let WEB_GLOBAL_AT = Object.create(null);
+let WEB_GLOBAL_TRY = Object.create(null);
+let WEB_GLOBAL_BUSY = Object.create(null);
+let WEB_GLOBAL_OFF = false;
+
+function deviceClientId() {
+  let id = "";
+  try { id = localStorage.getItem(LS_CLIENT_ID) || ""; } catch {}
+  if (/^[A-Za-z0-9_-]{8,64}$/.test(id)) return id;
+  id = "d" + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+  try { localStorage.setItem(LS_CLIENT_ID, id); } catch {}
+  return id;
+}
+
+function loadSentGlobalWins() {
+  const v = safeJSON(safeGet(LS_GLOBAL_SENT), {});
+  return v && typeof v === "object" && !Array.isArray(v) ? v : {};
+}
+function saveSentGlobalWins(map) {
+  const keys = Object.keys(map);
+  const out = {};
+  keys.slice(Math.max(0, keys.length - 600)).forEach(k => { out[k] = 1; });
+  safeSet(LS_GLOBAL_SENT, JSON.stringify(out));
+}
+
+/* 서버 함수가 아직 없는지(SQL 미실행) — 있으면 다시 부르지 않고 조용히 기기 누적으로 넘어갑니다. */
+function globalRpcMissing(err) {
+  const code = String((err && err.code) || "");
+  const msg = String((err && (err.message || err.details || err.hint)) || err || "");
+  if (code === "42P01" || code === "42883" || code === "PGRST202") return true;
+  return /Could not find the function|schema cache|does not exist/i.test(msg);
+}
+
+/* SQL 이 아직 없는 서버로 보이면 잠시 쉬었다가(5분) 한 번 더 확인합니다 —
+   그 사이 SQL 을 실행했다면 새로고침 없이도 전 회원 합산으로 바뀝니다. */
+function globalNotReady() {
+  if (GLOBAL_PUSH.off && WEB_GLOBAL_OFF) return;
+  GLOBAL_PUSH.off = true;
+  WEB_GLOBAL_OFF = true;
+  clearTimeout(GLOBAL_RECHECK);
+  GLOBAL_RECHECK = setTimeout(() => {
+    GLOBAL_PUSH.off = false;
+    GLOBAL_PUSH.waits = 0;
+    WEB_GLOBAL_OFF = false;
+    refreshGlobalBoard(0);
+  }, 5 * 60 * 1000);
+}
+
+/* 아직 서버에 올리지 않은 확정 1~5등 — 표시(mark)는 "회차|번호=등수" */
+function globalWinItems() {
+  const sent = loadSentGlobalWins();
+  const items = [];
+  const h = loadWinHistory();
+  for (const e of Object.values(h)) {
+    if (!e || !(e.rank >= 1 && e.rank <= 5)) continue;
+    const drawNo = Number(e.r);
+    if (!(drawNo > 0) || !Array.isArray(e.nums) || e.nums.length !== 6) continue;
+    const winKey = winHistKey(drawNo, e.nums);
+    const mark = winKey + "=" + e.rank;
+    if (sent[mark]) continue;
+    items.push({ draw_no: drawNo, rank: Number(e.rank), win_key: winKey, mark });
+  }
+  items.sort((a, b) => a.draw_no - b.draw_no || a.rank - b.rank);
+  return items;
+}
+
+function scheduleGlobalWinPush(delay) {
+  if (!SUPABASE_ENABLED || GLOBAL_PUSH.off) return;
+  clearTimeout(GLOBAL_PUSH.timer);
+  GLOBAL_PUSH.timer = setTimeout(() => { pushGlobalWins(); }, delay || 1200);
+}
+
+/* 확정 당첨을 서버(전 회원 누적)에 올립니다. 실패해도 화면·토스트에 알리지 않습니다. */
+async function pushGlobalWins() {
+  if (!SUPABASE_ENABLED || GLOBAL_PUSH.off || GLOBAL_PUSH.busy) return;
+  if (Date.now() < GLOBAL_PUSH.failUntil) return;
+  /* 로그인 세션을 먼저 읽은 뒤에 올려야 회원(user_id) 기록으로 쌓입니다. */
+  if (!AUTH.ready) {
+    GLOBAL_PUSH.waits = (GLOBAL_PUSH.waits || 0) + 1;
+    if (GLOBAL_PUSH.waits <= 6) scheduleGlobalWinPush(1500);
+    return;
+  }
+  const items = globalWinItems();
+  if (!items.length) return;
+
+  GLOBAL_PUSH.busy = true;
+  const batch = items.slice(0, GLOBAL_MAX_ITEMS);
+  try {
+    const sb = await getSB();
+    if (!sb) { GLOBAL_PUSH.off = true; return; }
+    const { data, error } = await sb.rpc("record_lotto_wins", {
+      p_items: batch.map(it => ({ draw_no: it.draw_no, rank: it.rank, win_key: it.win_key })),
+      p_client_id: deviceClientId()
+    });
+    if (error) {
+      if (globalRpcMissing(error)) globalNotReady();
+      else GLOBAL_PUSH.failUntil = Date.now() + 60000;
+      return;
+    }
+    if (!data || data.ok === false) return;
+    const sent = loadSentGlobalWins();
+    for (const it of batch) sent[it.mark] = 1;
+    saveSentGlobalWins(sent);
+    invalidateWebGlobal();
+    renderWebAllWinBoard();
+  } catch (e) {
+    GLOBAL_PUSH.failUntil = Date.now() + 60000;
+  } finally {
+    GLOBAL_PUSH.busy = false;
+    if (globalWinItems().length) scheduleGlobalWinPush(4000);   // 200건 넘게 남았으면 이어서
+  }
+}
+
+/* 서버 합산 조회 — scope 는 'all' 또는 회차 문자열 */
+function fetchGlobalWins(scope, force) {
+  if (!SUPABASE_ENABLED || WEB_GLOBAL_OFF) return;
+  const now = Date.now();
+  if (!force && WEB_GLOBAL_AT[scope] && now - WEB_GLOBAL_AT[scope] < GLOBAL_CACHE_MS) return;
+  if (!force && WEB_GLOBAL_TRY[scope] && now - WEB_GLOBAL_TRY[scope] < GLOBAL_RETRY_MS) return;
+  if (WEB_GLOBAL_BUSY[scope]) return;
+  WEB_GLOBAL_BUSY[scope] = true;
+  WEB_GLOBAL_TRY[scope] = now;
+  (async () => {
+    try {
+      const sb = await getSB();
+      if (!sb) { WEB_GLOBAL_OFF = true; return; }
+      const args = scope === "all" ? { p_draw_no: null } : { p_draw_no: Number(scope) };
+      const { data, error } = await sb.rpc("get_lotto_global_wins", args);
+      if (error) {
+        if (globalRpcMissing(error)) globalNotReady();
+        return;
+      }
+      if (!data || data.ok === false) return;
+      const n = v => Math.max(0, Number(v) || 0);
+      WEB_GLOBAL[scope] = {
+        counts: { 1: n(data.rank1), 2: n(data.rank2), 3: n(data.rank3), 4: n(data.rank4), 5: n(data.rank5) },
+        total: n(data.total),
+        rounds: Array.isArray(data.rounds) ? data.rounds : []
+      };
+      WEB_GLOBAL_AT[scope] = Date.now();
+      const cur = WEB_ALL_ROUND_FILTER === "all" ? "all" : String(Number(WEB_ALL_ROUND_FILTER));
+      if (cur === scope) renderWebAllWinBoard();
+    } catch (e) {
+      /* 오프라인·SDK 실패 — 조용히 기기 누적으로 보여 줍니다. */
+    } finally {
+      WEB_GLOBAL_BUSY[scope] = false;
+    }
+  })();
+}
+
+function invalidateWebGlobal() {
+  WEB_GLOBAL_AT = Object.create(null);
+  WEB_GLOBAL_TRY = Object.create(null);
+}
+
+/* 화면으로 돌아오거나 인터넷이 다시 붙었을 때 전 회원 합산을 새로 받아 옵니다. */
+function refreshGlobalBoard(delay) {
+  if (!SUPABASE_ENABLED || typeof renderWebAllWinBoard !== "function") return;
+  setTimeout(() => {
+    invalidateWebGlobal();
+    renderWebAllWinBoard();
+    scheduleGlobalWinPush(300);
+  }, delay || 0);
+}
 
 function recordGenHistory(gamesArr, roundTarget) {
   if (!Array.isArray(gamesArr) || !gamesArr.length) return;
@@ -7461,7 +7647,12 @@ function renderWebAllWinBoard(selectedVal) {
 
   const drawnRounds = [...buckets.keys()].filter(r => drawMap.has(r)).sort((a, b) => b - a);
   const latestPoolRounds = DRAWS.slice(-10).map(d => d.r).reverse();
-  const roundOptions = [...new Set([...drawnRounds, ...latestPoolRounds])].sort((a, b) => b - a);
+  /* 전 회원 합산에 당첨이 있는 회차도 목록에 더합니다(이 기기 기록에 없어도 고를 수 있게). */
+  const globalRounds = (WEB_GLOBAL.all && Array.isArray(WEB_GLOBAL.all.rounds))
+    ? WEB_GLOBAL.all.rounds.map(x => Number(x && x.draw_no)).filter(n => n > 0)
+    : [];
+  const roundOptions = [...new Set([...drawnRounds, ...latestPoolRounds, ...globalRounds])]
+    .sort((a, b) => b - a).slice(0, 60);
 
   /* 2026-12-13 — 생성·저장 번호 중 1~5등은 영구 이력(saved:false)에 남겨,
      생성 기록이 30회차로 줄거나 저장함을 비워도 웹 전체 누적 당첨이 줄지 않게 합니다. */
@@ -7486,10 +7677,27 @@ function renderWebAllWinBoard(selectedVal) {
   }
 
   const scopeLabel = WEB_ALL_ROUND_FILTER === "all" ? "전체 회차 합산" : `${WEB_ALL_ROUND_FILTER}회`;
+
+  /* 🌐 전 회원 합산 — 서버 기록이 이 기기 기록보다 적으면(SQL 미실행·오프라인)
+     기기 기록으로 보여 줍니다. 서버 기록은 늘 이 기기 기록을 포함하므로 두 숫자를 비교합니다. */
+  const gScope = WEB_ALL_ROUND_FILTER === "all" ? "all" : String(Number(WEB_ALL_ROUND_FILTER));
+  const gWin = WEB_GLOBAL[gScope] || null;
+  const useGlobal = !!(gWin && gWin.total >= totalWins);
+  const shown = useGlobal ? gWin.counts : counts;
+  const shownWins = useGlobal ? gWin.total : totalWins;
+
   /* 2026-12-13 — 「N게임 중 당첨 M건 (대기 N)」에서 게임 수를 빼고 회차 기준과 당첨 건수만 남깁니다. */
-  const metaText = checkedCnt === 0 && totalWins === 0
-    ? `${scopeLabel} · 추첨 완료된 생성/저장 기록 없음`
-    : `${scopeLabel} · 당첨 ${totalWins}건`;
+  const localNote = SUPABASE_ENABLED
+    ? " · 현재 기기 누적 (전 회원 합산 준비 중)"
+    : " · 현재 기기 누적 기준 (DB 연결 후 전 회원 합산)";
+  let metaText;
+  if (useGlobal) {
+    metaText = `${scopeLabel} · 당첨 ${shownWins}건 · 전 회원 누적`;
+  } else if (checkedCnt === 0 && totalWins === 0) {
+    metaText = `${scopeLabel} · 추첨 완료된 생성/저장 기록 없음` + localNote;
+  } else {
+    metaText = `${scopeLabel} · 당첨 ${totalWins}건` + localNote;
+  }
 
   el.innerHTML = `
     <div class="web-win-card">
@@ -7500,17 +7708,24 @@ function renderWebAllWinBoard(selectedVal) {
           ${roundOptions.map(r => `<option value="${r}" ${String(r) === String(WEB_ALL_ROUND_FILTER) ? "selected" : ""}>${r}회</option>`).join("")}
         </select>
       </div>
-      <span class="web-win-meta">${metaText} · 현재 기기 누적 기준 (DB 연결 후 전 회원 합산)</span>
+      <span class="web-win-meta">${metaText}</span>
       <div class="top-win-grid">
         ${[1, 2, 3, 4, 5].map(r => `
-          <div class="web-win-box ${counts[r] > 0 ? "has-win" : ""}">
+          <div class="web-win-box ${shown[r] > 0 ? "has-win" : ""}">
             <div class="web-win-rank">${r}등</div>
-            <div class="web-win-cnt">${counts[r]}</div>
+            <div class="web-win-cnt">${shown[r]}</div>
           </div>
         `).join("")}
       </div>
     </div>
   `;
+
+  /* 서버 합산을 받아 옵니다 — 도착하면 이 카드만 다시 그립니다(콘솔 오류 없음). */
+  if (SUPABASE_ENABLED && !WEB_GLOBAL_OFF) {
+    const want = WEB_ALL_ROUND_FILTER === "all" ? "all" : String(Number(WEB_ALL_ROUND_FILTER));
+    fetchGlobalWins("all");
+    if (want !== "all") fetchGlobalWins(want);
+  }
 }
 
 /* ================= 📲 바탕화면에 앱 깔기 (PWA 설치, 2026-12-10) =================
@@ -7819,9 +8034,9 @@ maybeAutoEscapeKakao();
 /* 저장번호 자동 연동 — 화면으로 돌아오거나 인터넷이 다시 붙으면 한 번 더 맞추고,
    화면이 보이는 동안 1분마다 조용히 확인합니다(로그아웃이면 서버 요청 없음). */
 document.addEventListener("visibilitychange", () => {
-  if (!document.hidden) scheduleSavedSync(500);
+  if (!document.hidden) { scheduleSavedSync(500); refreshGlobalBoard(600); }
 });
-window.addEventListener("online", () => scheduleSavedSync(500));
+window.addEventListener("online", () => { scheduleSavedSync(500); refreshGlobalBoard(0); });
 setInterval(() => {
   if (!document.hidden) scheduleSavedSync(0);
 }, 60000);

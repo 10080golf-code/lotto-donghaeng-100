@@ -28,7 +28,8 @@
       ],
       deposits: [],
       posts: [],
-      saved: []
+      saved: [],
+      globalWins: []        /* 🌐 전 회원 누적 당첨(lotto_global_wins) 흉내 */
     };
   }
   var DB = seed();
@@ -44,7 +45,12 @@
     DB: DB, calls: [], user: DB.user, noNickRpc: false, noPostsTable: false,
     /* 새 SQL(downloads/로또_가입1주체험.sql)을 아직 실행하지 않은 서버 —
        lotto_profiles 에 trial_granted_at 열이 없어(42703) 그 열을 고르면 오류가 납니다. */
-    noTrialColumn: false, save: save,
+    noTrialColumn: false,
+    /* 🌐 전 회원 누적 당첨 SQL(downloads/로또_전회원_누적당첨.sql)을 아직 실행하지 않은 서버 */
+    noGlobalRpc: false,
+    /* 서버 합산을 일부러 실패시키기(오프라인 흉내) */
+    globalNetFail: false,
+    save: save,
     login: function (id) {
       var m = DB.members.filter(function (x) { return x.id === (id || 'u-1'); })[0];
       state.user = { id: m.id, email: m.email, user_metadata: { nickname: m.nickname } };
@@ -226,9 +232,93 @@
         }, error: null });
       case 'register_referral':
         return Promise.resolve({ data: { ok: false, reason: 'not_found' }, error: null });
+      /* 🌐 전 회원 누적 당첨 — 실제 SQL(record_lotto_wins · get_lotto_global_wins)과 같은 규칙 */
+      case 'record_lotto_wins':
+      case 'get_lotto_global_wins':
+        if (state.noGlobalRpc) {
+          return Promise.resolve({ data: null, error: {
+            code: 'PGRST202',
+            message: 'Could not find the function public.' + name + ' in the schema cache'
+          } });
+        }
+        if (state.globalNetFail) return Promise.reject(new Error('Failed to fetch'));
+        if (name === 'record_lotto_wins') return Promise.resolve({ data: recordWins(args), error: null });
+        return Promise.resolve(getWins(args));
       default:
         return Promise.resolve({ data: null, error: { code: 'PGRST202', message: 'not_implemented:' + name } });
     }
+  }
+
+  function globalRows() {
+    if (!Array.isArray(DB.globalWins)) DB.globalWins = [];
+    return DB.globalWins;
+  }
+
+  function recordWins(args) {
+    var items = args && Array.isArray(args.p_items) ? args.p_items : [];
+    var client = args && args.p_client_id ? String(args.p_client_id).trim().slice(0, 64) : '';
+    var uid = state.user ? state.user.id : null;
+    if (!uid && !client) return { ok: false, reason: 'actor_required' };
+    if (items.length > 300) return { ok: false, reason: 'too_many_items' };
+    var actor = uid ? ('u:' + uid) : ('c:' + client);
+    var rows = globalRows();
+    var inserted = 0, skipped = 0, invalid = 0;
+    items.forEach(function (it) {
+      var draw = Number(it && it.draw_no), rank = Number(it && it.rank);
+      var key = String((it && it.win_key) || '').trim();
+      var okKey = /^[0-9]{1,4}\|([0-9]{1,2},){5}[0-9]{1,2}$/.test(key);
+      if (!(draw >= 1 && draw <= 2000) || !(rank >= 1 && rank <= 5) || !okKey
+          || Number(key.split('|')[0]) !== draw) { invalid++; return; }
+      var nums = key.split('|')[1].split(',').map(Number);
+      for (var n = 0; n < nums.length; n++) {
+        if (!(nums[n] >= 1 && nums[n] <= 45)) { invalid++; return; }
+      }
+      /* 로그인 회원이면 이 기기에서 익명으로 올린 같은 당첨은 회원 기록으로 옮김 */
+      if (uid && client) {
+        for (var d = rows.length - 1; d >= 0; d--) {
+          if (rows[d].actor_key === 'c:' + client && Number(rows[d].draw_no) === draw && rows[d].win_key === key) {
+            rows.splice(d, 1);
+          }
+        }
+      }
+      var hit = null;
+      for (var i = 0; i < rows.length; i++) {
+        if (Number(rows[i].draw_no) === draw && rows[i].win_key === key && rows[i].actor_key === actor) { hit = rows[i]; break; }
+      }
+      if (hit) {
+        if (Number(hit.rank) > rank) hit.rank = rank;
+        skipped++;
+      } else {
+        rows.push({
+          id: 'gw-' + (rows.length + 1), draw_no: draw, rank: rank, win_key: key,
+          user_id: uid, client_id: client || null, actor_key: actor,
+          created_at: new Date().toISOString()
+        });
+        inserted++;
+      }
+    });
+    save();
+    return { ok: true, inserted: inserted, skipped: skipped, invalid: invalid };
+  }
+
+  function getWins(args) {
+    var draw = args && args.p_draw_no != null ? Number(args.p_draw_no) : null;
+    var rows = globalRows().filter(function (r) { return draw == null || Number(r.draw_no) === draw; });
+    var counts = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+    var byRound = {};
+    rows.forEach(function (r) {
+      var rk = Number(r.rank);
+      if (rk >= 1 && rk <= 5) counts[rk]++;
+      byRound[r.draw_no] = (byRound[r.draw_no] || 0) + 1;
+    });
+    var rounds = Object.keys(byRound).map(function (k) { return { draw_no: Number(k), wins: byRound[k] }; })
+      .sort(function (a, b) { return b.draw_no - a.draw_no; }).slice(0, 60);
+    return { data: {
+      ok: true, draw_no: draw,
+      rank1: counts[1], rank2: counts[2], rank3: counts[3], rank4: counts[4], rank5: counts[5],
+      total: counts[1] + counts[2] + counts[3] + counts[4] + counts[5],
+      rounds: rounds
+    }, error: null };
   }
 
   function bucket() {
