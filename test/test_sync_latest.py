@@ -22,6 +22,9 @@
     당첨 건수 요약과 1~5등 칸이 함께 보인다
   · 누적 당첨판 세 곳(🏆 내 저장·다운로드 / 🌐 웹 전체 / 🎯 자동 당첨확인)에는
     「총 N게임 확인」「N게임 중」「(대기 N)」 같은 총 게임 수 문구가 없고 당첨 건수만 보인다
+  · 확정 당첨(1~5등)은 '회차|정렬된 번호' 로 영구 이력(lotto_win_history_v1)에 남아,
+    보관 세트를 삭제·비우기해도 첫 화면·웹 전체 누적 당첨 숫자가 줄지 않는다 (추첨 전에 지운
+    번호도 추첨번호가 들어오면 자동 채점되어 이력에 남는다)
   · 당첨이 있는 보관 세트는 카드 안에서 당첨된 게임의 번호(맞힌 공 강조 + 등수 배지)가 바로 펼쳐진다
   · 당첨확인 화면의 「🏆 당첨된 게임만 모아 보기」가 각 저장 회차 기준으로 당첨 게임만 보여 준다
   · 390px 가로 넘침 0 · 콘솔 오류 0
@@ -377,6 +380,88 @@ def main():
         page.wait_for_timeout(400)
         page.screenshot(path=str(ROOT / "shots" / "sync_latest_win_only_desktop.png"))
         check("콘솔 오류 없음(마지막)", not errors, str(errors[:3]))
+        page.context.close()
+
+        # ---------------- 12) 저장함에서 지워도 누적 당첨은 그대로 (2026-12-13) ----------------
+        errors = []
+        win5b = [24, 33, 43, 11, 12, 13]      # 1254회 3개 일치 = 5등
+        seed3 = {
+            "lotto_saved_sets_v1": json.dumps([
+                saved_set(1254, [win5, win5b]),      # 5등 2건
+                saved_set(1253, [win4]),             # 4등 1건
+                saved_set(1254, [win5]),             # 같은 번호가 든 세트 — 겹쳐 세지 않아야 함
+            ], ensure_ascii=False),
+        }
+        page = new_page(browser, errors, seed=seed3)
+        top_before = page.evaluate(
+            "Array.from(document.querySelectorAll('#topWinBoard .top-win-cnt')).map(e => e.textContent.trim())")
+        web_before = page.evaluate(
+            "Array.from(document.querySelectorAll('#webAllWinBoard .web-win-cnt')).map(e => e.textContent.trim())")
+        check("영구 이력 — 삭제 전 4등 1 · 5등 2 (첫 화면)", top_before == ["0", "0", "0", "1", "2"], top_before)
+        check("영구 이력 — 삭제 전 4등 1 · 5등 2 (웹 전체)", web_before == ["0", "0", "0", "1", "2"], web_before)
+        hist_keys = page.evaluate("Object.keys(JSON.parse(localStorage.getItem('lotto_win_history_v1') || '{}'))")
+        check("영구 이력 — '회차|정렬된 번호' 키로 당첨 3건만(중복 방지)", len(hist_keys) == 3, hist_keys)
+        top_meta = page.inner_text("#topWinBoard .top-win-meta")
+        check("영구 이력 — 첫 화면 문구 '당첨 합계 3건' · 게임 수 없음", top_meta.strip() == "당첨 합계 3건", top_meta)
+
+        page.evaluate("switchTab('saved')")
+        page.wait_for_timeout(500)
+        page.evaluate("removeSavedSet(0)")          # 5등 2건이 든 세트 삭제
+        page.wait_for_timeout(400)
+        check("삭제 — 저장함 세트 2개로 줄어듦",
+              page.evaluate("JSON.parse(localStorage.getItem('lotto_saved_sets_v1')||'[]').length") == 2)
+        top_after = page.evaluate(
+            "Array.from(document.querySelectorAll('#topWinBoard .top-win-cnt')).map(e => e.textContent.trim())")
+        web_after = page.evaluate(
+            "Array.from(document.querySelectorAll('#webAllWinBoard .web-win-cnt')).map(e => e.textContent.trim())")
+        check("삭제 뒤 — 첫 화면 누적 당첨 그대로(4등 1 · 5등 2)", top_after == ["0", "0", "0", "1", "2"], top_after)
+        check("삭제 뒤 — 웹 전체 누적 당첨 그대로(4등 1 · 5등 2)", web_after == ["0", "0", "0", "1", "2"], web_after)
+
+        page.evaluate("clearSavedSets()")           # 보관 세트 전체 비우기
+        page.wait_for_timeout(400)
+        check("비우기 — 저장함 세트 0개",
+              page.evaluate("JSON.parse(localStorage.getItem('lotto_saved_sets_v1')||'[]').length") == 0)
+        top_clear = page.evaluate(
+            "Array.from(document.querySelectorAll('#topWinBoard .top-win-cnt')).map(e => e.textContent.trim())")
+        web_clear = page.evaluate(
+            "Array.from(document.querySelectorAll('#webAllWinBoard .web-win-cnt')).map(e => e.textContent.trim())")
+        check("비우기 뒤 — 첫 화면 누적 당첨 그대로(4등 1 · 5등 2)", top_clear == ["0", "0", "0", "1", "2"], top_clear)
+        check("비우기 뒤 — 웹 전체 누적 당첨 그대로(4등 1 · 5등 2)", web_clear == ["0", "0", "0", "1", "2"], web_clear)
+        check("비우기 뒤 — 문구 '당첨 합계 3건' 유지",
+              page.inner_text("#topWinBoard .top-win-meta").strip() == "당첨 합계 3건",
+              page.inner_text("#topWinBoard .top-win-meta"))
+        page.evaluate("switchTab('home')")
+        page.wait_for_timeout(300)
+        check("비우기 뒤 — 첫 화면 카드가 그대로 보임",
+              page.evaluate("!!document.getElementById('topWinBoard').innerText"))
+        check("콘솔 오류 없음(영구 이력)", not errors, str(errors[:3]))
+        page.context.close()
+
+        # ---------------- 13) 추첨 전에 지운 번호도 추첨되면 자동 채점 ----------------
+        errors = []
+        DRAW_1255 = {"r": 1255, "d": "20261219", "n": [1, 2, 3, 4, 5, 6], "b": 7}
+        late_nums = [1, 2, 3, 4, 5, 45]              # 1255회 5개 일치 = 3등
+        seed4 = {"lotto_saved_sets_v1": json.dumps([saved_set(1255, [late_nums])], ensure_ascii=False)}
+        page = new_page(browser, errors, bundled=bundled_js(1254), api_draws=[DRAW_1255], seed=seed4)
+        check("추첨 전 — 첫 화면 '추첨 대기 중'", "추첨 대기 중" in page.inner_text("#topWinBoard .top-win-meta"),
+              page.inner_text("#topWinBoard .top-win-meta"))
+        check("추첨 전 — 이력에 pending 으로 남음", page.evaluate(
+            "Object.values(JSON.parse(localStorage.getItem('lotto_win_history_v1')||'{}'))"
+            ".some(e => e.pending && Number(e.r) === 1255)"))
+        page.evaluate("clearSavedSets()")
+        page.wait_for_timeout(400)
+        check("추첨 전 — 세트를 비워도 대기 표시 유지",
+              "추첨 대기 중" in page.inner_text("#topWinBoard .top-win-meta"),
+              page.inner_text("#topWinBoard .top-win-meta"))
+        page.click("#syncBtn")
+        page.wait_for_timeout(3500)
+        late = page.evaluate(
+            "Array.from(document.querySelectorAll('#topWinBoard .top-win-cnt')).map(e => e.textContent.trim())")
+        check("추첨 후 — 지운 세트도 자동 채점돼 3등 1건", late == ["0", "0", "1", "0", "0"], late)
+        late_web = page.evaluate(
+            "Array.from(document.querySelectorAll('#webAllWinBoard .web-win-cnt')).map(e => e.textContent.trim())")
+        check("추첨 후 — 웹 전체에도 3등 1건", late_web[2] == "1", late_web)   # 웹 전체는 새로 뽑힌 생성 번호도 함께 셉니다
+        check("콘솔 오류 없음(추첨 전 삭제)", not errors, str(errors[:3]))
         page.context.close()
 
         browser.close()
