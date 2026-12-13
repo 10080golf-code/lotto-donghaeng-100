@@ -15,10 +15,12 @@
   · 받아 온 회차가 localStorage(lotto_extra_draws_v1)에 남고, 다음 방문에는 열자마자 복원
   · 이미 최신이면 `현재 1254회가 가장 최신 회차예요.` 만 뜨고 안내창이 열리지 않는다
   · 배포 파일·프록시·API 가 모두 막히면 그때만 「직접 조회가 어려워…」 안내창 + 동행복권 링크
-  · 페이지를 열면 저장번호를 당회차(최신 회차) 기준으로 자동 채점해 메인 카드에 보여 준다
+  · 페이지를 열면 「📌 내 저장번호」 화면 맨 위에서 저장번호를 회차별로 자동 채점해 보여 준다
+    (첫 화면에서는 자동 당첨확인 카드를 뺐고, 휴대폰 번호 저장 카드보다 위에 놓였다)
   · 새 회차가 반영되는 순간 그 카드·당첨확인·누적 당첨판이 함께 갱신된다
-  · 「🏆 당첨된 것만 보기」 버튼 하나로 저장번호·보관 세트를 당첨된 것만 골라 보고,
-    총 몇 건인지 요약이 함께 보인다(끄면 전체로 돌아온다)
+  · [📋 전체 보기](기본) / [🏆 당첨된 것만 보기] 두 버튼으로 저장번호·보관 세트를 골라 보고,
+    총 몇 게임 확인 · 몇 건 당첨인지 요약과 1~5등 칸이 함께 보인다
+  · 당첨이 있는 보관 세트는 카드 안에서 당첨된 게임의 번호(맞힌 공 강조 + 등수 배지)가 바로 펼쳐진다
   · 당첨확인 화면의 「🏆 당첨된 게임만 모아 보기」가 각 저장 회차 기준으로 당첨 게임만 보여 준다
   · 390px 가로 넘침 0 · 콘솔 오류 0
 """
@@ -162,9 +164,8 @@ def main():
         balls = page.evaluate("Array.from(document.querySelectorAll('#latestBalls .ball')).map(e => e.textContent.trim())")
         check("내장 데이터 — 24,33,36,39,41,43 + 23",
               [b for b in balls if b != "+"] == ["24", "33", "36", "39", "41", "43", "23"], balls)
-        check("메인 — 자동 당첨확인 카드가 1254회 기준으로 그려짐",
-              "직전 1254회 자동 당첨확인" in page.inner_text("#latestAutoCheck"),
-              page.inner_text("#latestAutoCheck")[:80])
+        check("메인 — 자동 당첨확인 카드는 첫 화면에서 빠짐", page.evaluate(
+            "!document.getElementById('latestAutoCheck') && !document.body.innerText.includes('직전 1254회 자동 당첨확인')"))
         check("콘솔 오류 없음(기본 화면)", not errors, str(errors[:3]))
         page.context.close()
 
@@ -233,7 +234,7 @@ def main():
         check("콘솔 오류 없음(실패 처리)", not js_errors, str(js_errors[:3]))
         page.context.close()
 
-        # ---------------- 6) 페이지 로드 시 저장번호 자동 당첨확인 ----------------
+        # ---------------- 6) 「📌 내 저장번호」 맨 위 자동 당첨확인 ----------------
         errors = []
         # 1254회 3개 일치 = 5등, 1253회 4개 일치 = 4등, 꽝 1게임
         win5 = [24, 33, 36, 1, 2, 3]
@@ -248,12 +249,29 @@ def main():
                                                ensure_ascii=False),
         }
         page = new_page(browser, errors, seed=seed)
-        card = page.inner_text("#latestAutoCheck")
-        check("자동 채점 — 당회차 1254회 기준 1건 당첨", "당첨 1건" in card, card.replace("\n", " | ")[:160])
-        check("자동 채점 — 5등 칸에 1", page.evaluate(
-            "(() => { const b = document.querySelectorAll('#latestAutoCheck .top-win-box')[4];"
-            " return b.classList.contains('has-win') && b.querySelector('.top-win-cnt').textContent.trim() === '1'; })()"))
-        check("자동 채점 — 다른 회차(1253) 세트는 당회차 집계에서 빠짐", "2게임 확인" in card, card.replace("\n", " | ")[:160])
+        page.evaluate("switchTab('saved')")
+        page.wait_for_timeout(700)
+        card = page.inner_text("#savedWinCard")
+        check("저장번호 맨 위 — 자동 당첨확인 카드", "내 저장번호 자동 당첨확인" in card,
+              card.replace("\n", " | ")[:160])
+        check("자동 채점 — 총 3게임 확인 · 당첨 2건", "총 3게임 확인" in card and "당첨 2건" in card,
+              card.replace("\n", " | ")[:160])
+        check("자동 채점 — 1~5등 칸(5등·4등 각 1)", page.evaluate(
+            "(() => { const b = document.querySelectorAll('#savedWinCard .top-win-box');"
+            " return b.length === 5 && b[4].classList.contains('has-win') && b[4].querySelector('.top-win-cnt').textContent.trim() === '1'"
+            " && b[3].classList.contains('has-win') && b[3].querySelector('.top-win-cnt').textContent.trim() === '1'; })()"))
+        check("배치 — 돌아가기 버튼 아래 · 휴대폰 번호 카드보다 위", page.evaluate(
+            "(() => { const c = document.getElementById('savedWinCard').getBoundingClientRect();"
+            " const p = document.getElementById('phoneCardSaved').getBoundingClientRect();"
+            " const back = document.querySelector('#panel-saved .btn-sec').getBoundingClientRect();"
+            " return c.top >= back.top && c.top + c.height <= p.top + 1; })()"))
+        check("기본 선택 — 📋 전체 보기", page.evaluate(
+            "document.getElementById('savedViewAllBtn').getAttribute('aria-pressed') === 'true'"
+            " && document.getElementById('savedViewWinBtn').getAttribute('aria-pressed') === 'false'"))
+        check("전체 보기 — 찜 게임·보관 세트가 모두 보임", page.evaluate(
+            "document.querySelectorAll('#savedGamesList .saved-pick-chk').length === 1"
+            " && document.querySelectorAll('#savedSetsList .saved-item').length === 2"),
+              page.inner_text("#savedGamesList").replace("\n", " | ")[:120])
         check("콘솔 오류 없음(자동 채점)", not errors, str(errors[:3]))
         page.context.close()
 
@@ -261,13 +279,19 @@ def main():
         errors = []
         seed = {"lotto_saved_sets_v1": json.dumps([saved_set(1254, [win5, nothing])], ensure_ascii=False)}
         page = new_page(browser, errors, bundled=bundled_js(1253), api_draws=[DRAW_1254], seed=seed)
-        before = page.inner_text("#latestAutoCheck")
-        check("반영 전 — 1253회 기준이라 채점 대상 없음", "채점할 저장번호가 없어요" in before, before.replace("\n", " | ")[:140])
+        before = page.evaluate("document.getElementById('savedWinSummary').textContent")
+        check("반영 전 — 1253회까지라 추첨 전 2게임", "추첨이 끝난 저장번호가 아직 없어요" in before and "추첨 전 2게임" in before,
+              before)
         page.click("#syncBtn")
         page.wait_for_timeout(3500)
-        after = page.inner_text("#latestAutoCheck")
-        check("반영 직후 — 자동 채점 카드가 1254회로 바뀜", "직전 1254회 자동 당첨확인" in after, after.replace("\n", " | ")[:140])
-        check("반영 직후 — 당첨 1건 즉시 계산", "당첨 1건" in after, after.replace("\n", " | ")[:140])
+        after = page.evaluate("document.getElementById('savedWinSummary').textContent")
+        check("반영 직후 — 저장번호 카드가 1254회 기준으로 다시 채점", "총 2게임 확인" in after and "당첨 1건" in after, after)
+        page.evaluate("switchTab('saved')")
+        page.wait_for_timeout(500)
+        check("반영 직후 — 카드 제목·5등 칸 1", page.evaluate(
+            "(() => { const b = document.querySelectorAll('#savedWinCard .top-win-box');"
+            " return document.getElementById('savedWinCard').innerText.includes('내 저장번호 자동 당첨확인')"
+            " && b[4].querySelector('.top-win-cnt').textContent.trim() === '1'; })()"))
         check("반영 직후 — 누적 당첨판도 5등 1건", page.evaluate(
             "(() => { const b = document.querySelectorAll('#topWinBoard .top-win-box')[4];"
             " return b.querySelector('.top-win-cnt').textContent.trim() === '1'; })()"))
@@ -275,35 +299,34 @@ def main():
         check("콘솔 오류 없음(반영 직후)", not errors, str(errors[:3]))
         page.context.close()
 
-        # ---------------- 8) 🏆 당첨된 것만 보기 ----------------
+        # ---------------- 8) [📋 전체 보기] ↔ [🏆 당첨된 것만 보기] ----------------
         errors = []
         page = new_page(browser, errors, seed=seed)
         page.evaluate("switchTab('saved')")
-        page.wait_for_timeout(700)
-        summary = page.inner_text("#savedWinSummary")
-        check("저장번호 — 당첨 요약에 건수 표시", "당첨 1건" in summary and "5등 1건" in summary, summary)
-        page.click("#savedWinOnlyBtn")
         page.wait_for_timeout(600)
-        check("필터 — 버튼이 ON 으로 바뀜", "ON" in page.inner_text("#savedWinOnlyBtn"), page.inner_text("#savedWinOnlyBtn"))
+        # 전체 보기 — 당첨이 있는 세트는 카드 안에서 당첨 게임이 바로 펼쳐짐
+        set_titles = page.inner_text("#savedSetsList")
+        check("전체 보기 — 세트에 🏆 1건 표시", "🏆 1건" in set_titles, set_titles.replace("\n", " | ")[:160])
+        check("전체 보기 — 세트 안에 당첨 게임 번호(맞힌 공 강조)가 바로 펼쳐짐", page.evaluate(
+            "(() => { const w = document.querySelector('#savedSetsList .set-win-games');"
+            " if (!w) return false; const hit = w.querySelectorAll('.saved-win-row .ball.hit').length;"
+            " return hit === 3 && !!w.querySelector('.saved-win-row .rank-badge'); })()"))
+        page.click("#savedViewWinBtn")
+        page.wait_for_timeout(600)
+        check("필터 — 버튼이 당첨된 것만 보기로 바뀜", page.evaluate(
+            "document.getElementById('savedViewWinBtn').getAttribute('aria-pressed') === 'true'"
+            " && document.getElementById('savedViewAllBtn').getAttribute('aria-pressed') === 'false'"))
         listed = page.inner_text("#savedWinCard")
-        check("필터 — 당첨된 게임이 목록에 보임", "5등" in listed, listed.replace("\n", " | ")[:160])
+        check("필터 — 카드 안에 당첨된 게임이 보임", "5등" in listed, listed.replace("\n", " | ")[:200])
         set_titles = page.inner_text("#savedSetsList")
         check("필터 — 당첨 게임이 든 보관 세트만 남음", "🏆 1건" in set_titles, set_titles.replace("\n", " | ")[:160])
-        page.click("#savedWinOnlyBtn")
+        page.click("#savedViewAllBtn")
         page.wait_for_timeout(500)
-        check("필터 해제 — 전체로 복귀", "OFF" in page.inner_text("#savedWinOnlyBtn"), page.inner_text("#savedWinOnlyBtn"))
+        check("필터 해제 — 전체 보기로 복귀", page.evaluate(
+            "document.getElementById('savedViewAllBtn').getAttribute('aria-pressed') === 'true'"))
+        check("필터 해제 — 카드의 당첨 목록은 접히고 세트 목록은 그대로", page.evaluate(
+            "!document.getElementById('savedWinList') && !!document.querySelector('#savedSetsList .set-win-games')"))
         check("콘솔 오류 없음(필터)", not errors, str(errors[:3]))
-        page.context.close()
-
-        # ---------------- 9) 메인 카드 → 🏆 당첨된 것만 보기 ----------------
-        errors = []
-        page = new_page(browser, errors, seed=seed)
-        page.click("#latestAutoWinBtn")
-        page.wait_for_timeout(700)
-        check("메인 카드 버튼 — 내 저장번호 화면으로 이동",
-              page.evaluate("document.getElementById('panel-saved').classList.contains('active')"))
-        check("메인 카드 버튼 — 필터 ON", "ON" in page.inner_text("#savedWinOnlyBtn"), page.inner_text("#savedWinOnlyBtn"))
-        check("콘솔 오류 없음(카드 버튼)", not errors, str(errors[:3]))
         page.context.close()
 
         # ---------------- 10) 당첨확인 화면 — 당첨된 게임만 모아 보기 ----------------
@@ -334,7 +357,7 @@ def main():
         page.screenshot(path=str(ROOT / "shots" / "sync_latest_main_390.png"))
         page.evaluate("switchTab('saved')")
         page.wait_for_timeout(500)
-        page.click("#savedWinOnlyBtn")
+        page.click("#savedViewWinBtn")
         page.wait_for_timeout(500)
         overflow_saved = page.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth")
         check("390px — 내 저장번호 가로 넘침 0(필터 ON)", overflow_saved <= 0, overflow_saved)
