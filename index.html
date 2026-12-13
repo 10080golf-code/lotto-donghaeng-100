@@ -5997,6 +5997,7 @@ function renderSlips() {
 }
 
 function toggleStarGame(key, btn) {
+  syncWinHistory();                 // 빼기 전에 당첨이면 영구 이력에 남겨 둡니다
   const list = loadSavedGames();
   const idx = list.findIndex(x => x.nums.join(",") === key);
   let removed = null;
@@ -6503,6 +6504,7 @@ function renderSaved() {
 }
 
 function removeSavedGame(idx) {
+  syncWinHistory();                 // 지우기 전에 당첨이면 영구 이력에 남겨 둡니다
   const list = loadSavedGames();
   const gone = list[idx];
   list.splice(idx, 1);
@@ -6514,6 +6516,7 @@ function removeSavedGame(idx) {
 }
 
 function clearSavedGames() {
+  syncWinHistory();                 // 비우기 전에 당첨이면 영구 이력에 남겨 둡니다
   const gone = loadSavedGames();
   localStorage.removeItem(LS_SAVED_GAMES);
   updateSavedCount();
@@ -6540,6 +6543,7 @@ function loadSavedSet(idx) {
 }
 
 function removeSavedSet(idx) {
+  syncWinHistory();                 // 지우기 전에 당첨이면 영구 이력에 남겨 둡니다
   let sets = [];
   try { sets = JSON.parse(localStorage.getItem(LS_SAVED_SETS) || "[]"); } catch {}
   const gone = sets[idx];
@@ -6551,6 +6555,7 @@ function removeSavedSet(idx) {
 }
 
 function clearSavedSets() {
+  syncWinHistory();                 // 비우기 전에 당첨이면 영구 이력에 남겨 둡니다
   let gone = [];
   try { gone = JSON.parse(localStorage.getItem(LS_SAVED_SETS) || "[]"); } catch {}
   localStorage.removeItem(LS_SAVED_SETS);
@@ -7256,56 +7261,122 @@ function openCheckWinning() {
   switchTab("check");
 }
 
+/* ================= 🏆 영구 누적 당첨 이력 (2026-12-13) =================
+   저장함에서 보관 세트·찜 게임을 지우거나 비워도 첫 화면 누적 당첨 숫자가 줄지 않도록,
+   한 번 확정된 1~5등 당첨과 아직 추첨 전인 저장번호를 따로 남겨 둡니다.
+     · 키 = "회차|정렬된 6개 번호" → 같은 게임은 몇 번을 채점해도 한 번만 셉니다(중복 방지)
+     · saved:true  = 내가 저장·다운로드·찜한 번호 → 🏆 내 저장·다운로드 누적 당첨
+     · saved:false = 이 기기에서 생성만 한 번호 → 🌐 웹 전체 누적 당첨
+     · rank 1~5 = 확정 당첨 · pending:true = 아직 추첨 전(나중에 추첨되면 자동 채점) */
+const LS_WIN_HISTORY = "lotto_win_history_v1";
+
+function winHistKey(rNo, nums) {
+  return `${Number(rNo)}|${nums.map(Number).slice().sort((a, b) => a - b).join(",")}`;
+}
+
+function loadWinHistory() {
+  try {
+    const h = JSON.parse(localStorage.getItem(LS_WIN_HISTORY) || "{}");
+    return h && typeof h === "object" ? h : {};
+  } catch { return {}; }
+}
+
+function saveWinHistory(h) {
+  try { localStorage.setItem(LS_WIN_HISTORY, JSON.stringify(h)); } catch {}
+}
+
+/* 채점 결과 한 건을 영구 이력에 반영합니다.
+     · 아직 추첨 전 → pending 으로 남겨 두었다가 추첨번호가 들어오면 자동 채점
+     · 1~5등       → 확정 당첨으로 기록 (이미 있으면 등수만 맞춥니다)
+     · 꽝           → 이력에 남기지 않고, 추첨 전으로 남아 있던 것만 지웁니다 */
+function rememberGraded(h, rNo, nums, res, saved) {
+  const r = Number(rNo);
+  if (!r || !Array.isArray(nums) || nums.length !== 6) return false;
+  const key = winHistKey(r, nums);
+  const prev = h[key];
+
+  if (!res) {
+    if (prev) {
+      let changed = false;
+      if (saved && !prev.saved) { prev.saved = true; changed = true; }
+      return changed;
+    }
+    if (!saved) return false;              // 생성만 한 번호는 웹 전체 기록에 이미 있으므로 따로 남기지 않음
+    h[key] = { r, nums: nums.map(Number), rank: 0, pending: true, saved: true };
+    return true;
+  }
+
+  if (res.rank >= 1 && res.rank <= 5) {
+    if (prev) {
+      let changed = false;
+      if (prev.rank !== res.rank || prev.pending) { prev.rank = res.rank; prev.pending = false; changed = true; }
+      if (saved && !prev.saved) { prev.saved = true; changed = true; }
+      return changed;
+    }
+    h[key] = { r, nums: nums.map(Number), rank: res.rank, pending: false, saved: !!saved };
+    return true;
+  }
+
+  if (prev && prev.pending) { prev.pending = false; return true; }   // 꽝 — 추첨 전 표시만 정리
+  return false;
+}
+
+/* 지금 저장함(보관 세트·다운로드·찜)에 남아 있는 번호와, 추첨 전이던 이력을 채점해
+   영구 이력에 반영한 뒤 그 이력을 돌려줍니다. */
+function syncWinHistory() {
+  const h = loadWinHistory();
+  const drawMap = drawMapOfRounds();
+  let changed = false;
+
+  /* 1) 아직 추첨 전이던 이력 — 추첨번호가 들어왔으면 바로 채점 (저장함에서 이미 지웠어도) */
+  for (const e of Object.values(h)) {
+    if (!e || !e.pending) continue;
+    const draw = drawMap.get(Number(e.r));
+    if (!draw) continue;
+    const res = judgeRank(e.nums, draw.winSet, draw.bonus);
+    if (res.rank >= 1 && res.rank <= 5) { e.rank = res.rank; e.pending = false; }
+    else { delete h[winHistKey(e.r, e.nums)]; }
+    changed = true;
+  }
+
+  /* 2) 지금 저장함에 남아 있는 번호 */
+  const latestR = STATS.latest.r;
+  for (const e of collectAllCheckEntries()) {
+    const r = e.roundTarget || latestR;
+    const draw = drawMap.get(r);
+    const res = draw ? judgeRank(e.nums, draw.winSet, draw.bonus) : null;
+    if (rememberGraded(h, r, e.nums, res, true)) changed = true;
+  }
+
+  if (changed) saveWinHistory(h);
+  return h;
+}
+
+/* 영구 이력에서 1~5등 건수·추첨 전 건수를 셉니다. opts: { savedOnly, round } */
+function winHistoryCounts(h, opts = {}) {
+  const counts = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+  let wins = 0, pending = 0;
+  for (const e of Object.values(h)) {
+    if (!e) continue;
+    if (opts.savedOnly && !e.saved) continue;
+    if (opts.round && Number(e.r) !== Number(opts.round)) continue;
+    if (e.rank >= 1 && e.rank <= 5) { counts[e.rank]++; wins++; }
+    else if (e.pending) pending++;
+  }
+  return { counts, wins, pending };
+}
+
 function renderTopWinBoard() {
   const el = document.getElementById("topWinBoard");
   if (!el) return;
 
-  const drawMap = new Map();
-  for (const d of DRAWS) drawMap.set(d.r, { winSet: new Set(d.n), bonus: d.b });
+  /* 저장함과 무관하게 남는 영구 이력에서 셉니다 — 세트를 지워도 숫자가 줄지 않습니다. */
+  const { counts, wins: totalWins, pending: pendingCnt } = winHistoryCounts(syncWinHistory(), { savedOnly: true });
 
-  let sets = [];
-  try { sets = JSON.parse(localStorage.getItem(LS_SAVED_SETS) || "[]"); } catch {}
-  let dls = [];
-  try { dls = JSON.parse(localStorage.getItem(LS_DOWNLOADED_SETS) || "[]"); } catch {}
-  const starred = loadSavedGames();
-
-  const seen = new Set();
-  const counts = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
-  let checkedCnt = 0;
-  let pendingCnt = 0;
-
-  function checkEntry(nums, targetRound) {
-    if (!Array.isArray(nums) || nums.length !== 6) return;
-    const rNo = Number(targetRound || STATS.latest.r);
-    const key = `${rNo}|${nums.join(",")}`;
-    if (seen.has(key)) return;
-    seen.add(key);
-
-    const draw = drawMap.get(rNo);
-    if (!draw) {
-      pendingCnt++;
-      return;
-    }
-    checkedCnt++;
-    const res = judgeRank(nums, draw.winSet, draw.bonus);
-    if (res.rank >= 1 && res.rank <= 5) counts[res.rank]++;
-  }
-
-  for (const s of sets) {
-    for (const nums of (s.games || [])) checkEntry(nums, s.roundTarget);
-  }
-  for (const dl of dls) {
-    for (const nums of (dl.games || [])) checkEntry(nums, dl.roundTarget);
-  }
-  for (const g of starred) {
-    checkEntry(g.nums, g.roundTarget || STATS.latest.r);
-  }
-
-  const totalWins = counts[1] + counts[2] + counts[3] + counts[4] + counts[5];
   let metaText = "";
-  if (seen.size === 0) {
+  if (totalWins === 0 && pendingCnt === 0) {
     metaText = "저장·다운로드한 번호가 아직 없어요";
-  } else if (checkedCnt === 0) {
+  } else if (totalWins === 0) {
     metaText = `추첨 대기 중 (토요일 추첨 후 자동 집계)`;
   } else {
     /* 2026-12-13 — 총 게임 수(모수)는 감추고 당첨 건수만 보여 줍니다. */
@@ -7392,39 +7463,31 @@ function renderWebAllWinBoard(selectedVal) {
   const latestPoolRounds = DRAWS.slice(-10).map(d => d.r).reverse();
   const roundOptions = [...new Set([...drawnRounds, ...latestPoolRounds])].sort((a, b) => b - a);
 
-  const counts = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
-  let checkedCnt = 0;
-  let pendingCnt = 0;
-
-  if (WEB_ALL_ROUND_FILTER === "all") {
-    for (const [rNo, keySet] of buckets.entries()) {
-      const draw = drawMap.get(rNo);
-      if (!draw) { pendingCnt += keySet.size; continue; }
-      for (const k of keySet) {
-        checkedCnt++;
-        const nums = k.split(",").map(Number);
-        const res = judgeRank(nums, draw.winSet, draw.bonus);
-        if (res.rank >= 1 && res.rank <= 5) counts[res.rank]++;
-      }
-    }
-  } else {
-    const rNo = Number(WEB_ALL_ROUND_FILTER);
+  /* 2026-12-13 — 생성·저장 번호 중 1~5등은 영구 이력(saved:false)에 남겨,
+     생성 기록이 30회차로 줄거나 저장함을 비워도 웹 전체 누적 당첨이 줄지 않게 합니다. */
+  const h = syncWinHistory();
+  let changed = false;
+  for (const [rNo, keySet] of buckets.entries()) {
     const draw = drawMap.get(rNo);
-    const keySet = buckets.get(rNo) || new Set();
-    if (draw) {
-      for (const k of keySet) {
-        checkedCnt++;
-        const nums = k.split(",").map(Number);
-        const res = judgeRank(nums, draw.winSet, draw.bonus);
-        if (res.rank >= 1 && res.rank <= 5) counts[res.rank]++;
-      }
+    if (!draw) continue;                        // 추첨 전 — 생성 기록에 그대로 두었다가 나중에 채점
+    for (const k of keySet) {
+      const nums = k.split(",").map(Number);
+      const res = judgeRank(nums, draw.winSet, draw.bonus);
+      if (rememberGraded(h, rNo, nums, res, false)) changed = true;
     }
   }
+  if (changed) saveWinHistory(h);
 
-  const totalWins = counts[1] + counts[2] + counts[3] + counts[4] + counts[5];
+  const scope = WEB_ALL_ROUND_FILTER === "all" ? {} : { round: WEB_ALL_ROUND_FILTER };
+  const { counts, wins: totalWins } = winHistoryCounts(h, scope);
+  let checkedCnt = 0;
+  for (const [rNo, keySet] of buckets.entries()) {
+    if (drawMap.has(rNo) && (!scope.round || Number(rNo) === Number(scope.round))) checkedCnt += keySet.size;
+  }
+
   const scopeLabel = WEB_ALL_ROUND_FILTER === "all" ? "전체 회차 합산" : `${WEB_ALL_ROUND_FILTER}회`;
   /* 2026-12-13 — 「N게임 중 당첨 M건 (대기 N)」에서 게임 수를 빼고 회차 기준과 당첨 건수만 남깁니다. */
-  const metaText = checkedCnt === 0
+  const metaText = checkedCnt === 0 && totalWins === 0
     ? `${scopeLabel} · 추첨 완료된 생성/저장 기록 없음`
     : `${scopeLabel} · 당첨 ${totalWins}건`;
 
