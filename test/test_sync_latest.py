@@ -19,7 +19,9 @@
     (첫 화면에서는 자동 당첨확인 카드를 뺐고, 휴대폰 번호 저장 카드보다 위에 놓였다)
   · 새 회차가 반영되는 순간 그 카드·당첨확인·누적 당첨판이 함께 갱신된다
   · [📋 전체 보기](기본) / [🏆 당첨된 것만 보기] 두 버튼으로 저장번호·보관 세트를 골라 보고,
-    총 몇 게임 확인 · 몇 건 당첨인지 요약과 1~5등 칸이 함께 보인다
+    당첨 건수 요약과 1~5등 칸이 함께 보인다
+  · 누적 당첨판 세 곳(🏆 내 저장·다운로드 / 🌐 웹 전체 / 🎯 자동 당첨확인)에는
+    「총 N게임 확인」「N게임 중」「(대기 N)」 같은 총 게임 수 문구가 없고 당첨 건수만 보인다
   · 당첨이 있는 보관 세트는 카드 안에서 당첨된 게임의 번호(맞힌 공 강조 + 등수 배지)가 바로 펼쳐진다
   · 당첨확인 화면의 「🏆 당첨된 게임만 모아 보기」가 각 저장 회차 기준으로 당첨 게임만 보여 준다
   · 390px 가로 넘침 0 · 콘솔 오류 0
@@ -254,8 +256,16 @@ def main():
         card = page.inner_text("#savedWinCard")
         check("저장번호 맨 위 — 자동 당첨확인 카드", "내 저장번호 자동 당첨확인" in card,
               card.replace("\n", " | ")[:160])
-        check("자동 채점 — 총 3게임 확인 · 당첨 2건", "총 3게임 확인" in card and "당첨 2건" in card,
-              card.replace("\n", " | ")[:160])
+        summary_text = page.inner_text("#savedWinSummary")
+        check("자동 채점 — 당첨 2건(5등·4등)", "당첨 2건" in summary_text and "5등 1건" in summary_text
+              and "4등 1건" in summary_text, summary_text)
+        check("자동 채점 — 총 게임 수 문구 없음", "게임 확인" not in summary_text and "3게임" not in summary_text,
+              summary_text)
+        top_meta = page.inner_text("#topWinBoard .top-win-meta")
+        check("첫 화면 누적 당첨판 — '당첨 합계 2건'만", top_meta.strip() == "당첨 합계 2건", top_meta)
+        web_meta = page.inner_text("#webAllWinBoard .web-win-meta")
+        check("웹 전체 누적 당첨 — 회차 기준 + 당첨 건수만", "전체 회차 합산 · 당첨 2건 · 현재 기기 누적 기준" in web_meta
+              and "게임" not in web_meta and "대기" not in web_meta, web_meta)
         check("자동 채점 — 1~5등 칸(5등·4등 각 1)", page.evaluate(
             "(() => { const b = document.querySelectorAll('#savedWinCard .top-win-box');"
             " return b.length === 5 && b[4].classList.contains('has-win') && b[4].querySelector('.top-win-cnt').textContent.trim() === '1'"
@@ -280,12 +290,13 @@ def main():
         seed = {"lotto_saved_sets_v1": json.dumps([saved_set(1254, [win5, nothing])], ensure_ascii=False)}
         page = new_page(browser, errors, bundled=bundled_js(1253), api_draws=[DRAW_1254], seed=seed)
         before = page.evaluate("document.getElementById('savedWinSummary').textContent")
-        check("반영 전 — 1253회까지라 추첨 전 2게임", "추첨이 끝난 저장번호가 아직 없어요" in before and "추첨 전 2게임" in before,
-              before)
+        check("반영 전 — 1253회까지라 아직 추첨 전", "추첨이 끝난 저장번호가 아직 없어요" in before
+              and "추첨 전 번호 있음" in before and "2게임" not in before, before)
         page.click("#syncBtn")
         page.wait_for_timeout(3500)
         after = page.evaluate("document.getElementById('savedWinSummary').textContent")
-        check("반영 직후 — 저장번호 카드가 1254회 기준으로 다시 채점", "총 2게임 확인" in after and "당첨 1건" in after, after)
+        check("반영 직후 — 저장번호 카드가 1254회 기준으로 다시 채점", "당첨 1건" in after
+              and "게임 확인" not in after and "2게임" not in after, after)
         page.evaluate("switchTab('saved')")
         page.wait_for_timeout(500)
         check("반영 직후 — 카드 제목·5등 칸 1", page.evaluate(
