@@ -7423,7 +7423,7 @@ const GLOBAL_CACHE_MS  = 20000;                    // 서버 합산 다시 받�
 const GLOBAL_RETRY_MS  = 8000;                     // 실패 뒤 다시 시도까지
 const GLOBAL_MAX_ITEMS = 200;                      // 한 번에 올리는 최대 건수 (SQL 상한 300)
 
-let GLOBAL_PUSH  = { timer: 0, busy: false, off: false, failUntil: 0, waits: 0 };
+let GLOBAL_PUSH  = { timer: 0, busy: false, off: false, failUntil: 0, waits: 0, rechecks: 0 };
 let GLOBAL_RECHECK = 0;                   // SQL 미실행 판단 뒤 5분 뒤 한 번 더 확인
 let WEB_GLOBAL   = Object.create(null);   // scope('all'|'1254') → { counts:{1..5}, total, rounds }
 let WEB_GLOBAL_AT = Object.create(null);
@@ -7460,12 +7460,15 @@ function globalRpcMissing(err) {
 }
 
 /* SQL 이 아직 없는 서버로 보이면 잠시 쉬었다가(5분) 한 번 더 확인합니다 —
-   그 사이 SQL 을 실행했다면 새로고침 없이도 전 회원 합산으로 바뀝니다. */
+   그 사이 SQL 을 실행했다면 새로고침 없이도 전 회원 합산으로 바뀝니다.
+   (한 화면에서 두 번까지만 — 그 뒤에는 다음 방문 때 확인합니다) */
 function globalNotReady() {
   if (GLOBAL_PUSH.off && WEB_GLOBAL_OFF) return;
   GLOBAL_PUSH.off = true;
   WEB_GLOBAL_OFF = true;
   clearTimeout(GLOBAL_RECHECK);
+  if (GLOBAL_PUSH.rechecks >= 2) return;
+  GLOBAL_PUSH.rechecks++;
   GLOBAL_RECHECK = setTimeout(() => {
     GLOBAL_PUSH.off = false;
     GLOBAL_PUSH.waits = 0;
