@@ -304,3 +304,39 @@ select nickname, email, referral_code, is_admin, membership_until from public.lo
   5명 이상이면 2027-02-28 23:59:59 까지로 늘어납니다(기존 규칙 그대로).
 - **관리자 탭 → 회원 관리** — 7일 체험만 받은 회원은 `🎁 1주 체험 중 · ~날짜 (D-n)` 으로 구분됩니다.
 - **검증** — `LD_LIBRARY_PATH=/workspace/.libs python3 test/test_signup_trial.py` (36항목)
+
+---
+
+## 12. 🌐 웹 전체 누적 당첨 — 전 회원 합산 (2026-12-13 추가)
+
+첫 화면의 **`🌐 웹 전체 누적 당첨`** 카드가 이 기기 기록만이 아니라
+**전 회원이 확인한 1~5등 당첨을 합산**해서 보입니다.
+
+- **무엇이 바뀌나**
+  - 회원이 저장·다운로드·생성한 번호에서 **1~5등이 확정되면 자동으로 서버(회원 DB)에 올라갑니다.**
+    (로그인 상태면 그 회원 기록으로, 로그인 전이면 이 기기 열쇠로 — 나중에 로그인해도 두 번 세지 않습니다)
+  - 카드는 `전체 회차 합산 · 당첨 N건 · 전 회원 누적` 과 1~5등 칸을 보여 주고,
+    드롭다운에서 `1254회` 처럼 회차를 고르면 **그 회차의 전 회원 합산**을 따로 조회합니다.
+  - 맨 위 **`🏆 내 저장·다운로드 누적 당첨`** 은 지금처럼 사람마다 다른 내 기록입니다(그대로).
+- **서버 준비(SQL, 한 번만)**
+  - Supabase 대시보드(프로젝트 `tgibbgbympdmvyvjamci`) > **SQL Editor** 에
+    `downloads/로또_전회원_누적당첨.sql` 전체를 붙여 넣고 **Run** → `Success. No rows returned`.
+  - `supabase_lotto.sql` 을 다시 실행해도 같은 내용(11장)이 들어갑니다. 여러 번 실행해도 안전합니다.
+  - 만드는 것 — 표 `lotto_global_wins` + 함수 `record_lotto_wins` · `get_lotto_global_wins`.
+    표는 RLS 로 잠가 두고(직접 읽기·쓰기 불가) 두 함수로만 기록·집계합니다.
+  - **실행 전에도 앱은 그대로 동작합니다.** 그때는 카드 아래에
+    `… · 현재 기기 누적 (전 회원 합산 준비 중)` 이라고 적히고 기기 기록으로 보입니다(콘솔 오류 0).
+    SQL 을 실행하면 **새로고침하면 바로**, 새로고침하지 않아도 5분 안에 전 회원 합산으로 바뀝니다.
+- **중복 방지 규칙** — 같은 회원이 같은 회차·같은 번호를 여러 번 채점해도 서버에는 **한 줄만** 쌓입니다
+  (`unique(draw_no, win_key, actor_key)`). 서로 다른 회원이 우연히 같은 번호로 당첨되면 **각각 1건**씩 합산됩니다.
+- **확인 방법 (SQL Editor)**
+  ```sql
+  select public.get_lotto_global_wins();        -- 전체 합산
+  select public.get_lotto_global_wins(1254);    -- 1254회만
+  select * from public.lotto_global_wins order by created_at desc limit 20;
+  ```
+- **기록 비우기(필요할 때만)** — 패치 파일 맨 아래 「6. (선택) 잘못 쌓인 기록 지우기」의 주석을 풀고 Run.
+- **검증** — `LD_LIBRARY_PATH=/workspace/.libs python3 test/test_global_wins.py` (38항목)
+  · 전 회원 합산 표시 · 자동 전송 · 중복 방지 · 회차별 조회 · 로그인 전 기록 · SQL 미실행/오프라인 fallback · 390px.
+- **참고** — 이 기능이 쌓기 시작하는 시점은 **각 회원이 새 화면을 한 번 연 뒤**입니다.
+  그 전에 이미 당첨됐던 기록은 그 회원이 앱을 다시 열면 자동으로 올라갑니다.
