@@ -3155,6 +3155,13 @@ window.addEventListener('appinstalled', function () {
 const LS_SAVED_GAMES = "lotto_saved_games_v1";
 const LS_DOWNLOADED_SETS = "lotto_downloaded_sets_v1";
 const LS_SAVED_SETS = "lotto_saved_sets_v1";
+/* 📦 보관 세트 저장 한도 — 일반 회원·비로그인은 10개, 관리자(is_admin)는 100개.
+   ⭐ 별표 찜(LS_SAVED_GAMES)은 한도 없이 그대로입니다. */
+const SAVED_SETS_LIMIT = 10;
+const SAVED_SETS_LIMIT_ADMIN = 100;
+function savedSetsLimit() {
+  return isAdminAccount() ? SAVED_SETS_LIMIT_ADMIN : SAVED_SETS_LIMIT;
+}
 const LS_SMS_PHONE = "lotto_sms_phone_v1";
 const LS_MEMBER = "lotto_membership_v1";
 const LS_REFERRAL = "lotto_referral_v1";
@@ -5302,7 +5309,7 @@ function mergeServerSavedRows(rows) {
   }
   if (!added) return 0;
   if (addStars.length) stars = addStars.concat(stars);
-  if (addSets.length) sets = addSets.concat(sets).slice(0, 10);
+  if (addSets.length) sets = addSets.concat(sets).slice(0, savedSetsLimit());
   if (addDls.length) dls = addDls.concat(dls).slice(0, 30);
   safeSet(LS_SAVED_GAMES, JSON.stringify(stars));
   safeSet(LS_SAVED_SETS, JSON.stringify(sets));
@@ -6203,7 +6210,7 @@ function saveThreeEndSet() {
     games: THREE_END_GAMES.map(g => g.nums),
     at: new Date().toLocaleString("ko-KR", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" })
   });
-  if (sets.length > 10) sets = sets.slice(0, 10);
+  if (sets.length > savedSetsLimit()) sets = sets.slice(0, savedSetsLimit());
   localStorage.setItem(LS_SAVED_SETS, JSON.stringify(sets));
   updateSavedCount();
   autoPushSaved("set", sets[0]);
@@ -6224,7 +6231,7 @@ function saveOneEndSet() {
     games: ONE_END_GAMES.map(g => g.nums),
     at: new Date().toLocaleString("ko-KR", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" })
   });
-  if (sets.length > 10) sets = sets.slice(0, 10);
+  if (sets.length > savedSetsLimit()) sets = sets.slice(0, savedSetsLimit());
   localStorage.setItem(LS_SAVED_SETS, JSON.stringify(sets));
   updateSavedCount();
   autoPushSaved("set", sets[0]);
@@ -6245,7 +6252,7 @@ function saveCurrentSet() {
     games: CURRENT_GAMES.map(g => g.nums),
     at: new Date().toLocaleString("ko-KR", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" })
   });
-  if (sets.length > 10) sets = sets.slice(0, 10);
+  if (sets.length > savedSetsLimit()) sets = sets.slice(0, savedSetsLimit());
   localStorage.setItem(LS_SAVED_SETS, JSON.stringify(sets));
   updateSavedCount();
   autoPushSaved("set", sets[0]);
