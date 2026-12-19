@@ -102,7 +102,9 @@ def main():
         browser = pw.chromium.launch()
         page = new_page(browser, errors)
         # 다음 회차는 내장 데이터에서 계산합니다(회차가 늘어도 테스트가 따라가도록).
-        NR = page.evaluate("(window.STATS && STATS.latest) ? STATS.latest.r + 1 : 1255")
+        # STATS 는 let 전역이라 window.STATS 가 아닌 전역 이름으로 읽습니다(회차가 늘면 다음 회차도 따라가게).
+        NR = page.evaluate("(typeof STATS !== 'undefined' && STATS && STATS.latest) ? STATS.latest.r + 1 : 0")
+        assert NR, "STATS.latest 를 읽지 못했습니다"
         page.evaluate("window.__MOCK__.logout()")
         page.evaluate("refreshAccount()")
         page.wait_for_timeout(600)

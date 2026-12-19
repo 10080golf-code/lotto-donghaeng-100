@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-로또 동행수 100 · 1254회 반영 + 「최신 회차 확인」 실제 조회 + 저장번호 자동 당첨확인 점검
+로또 동행수 100 · 1255회 반영 + 「최신 회차 확인」 실제 조회 + 저장번호 자동 당첨확인 점검
 ------------------------------------------------------------------------------------
 실제 동행복권·프록시 없이, draws_data.js 와 동행복권 조회 API 를 모의 응답으로 바꿔 확인합니다.
 
     LD_LIBRARY_PATH=/workspace/.libs python3 test/test_sync_latest.py
 
 확인하는 것
-  · 내장 데이터에 제1254회(2026.12.12 · 24,33,36,39,41,43 + 23)가 들어 있고
-    배지 `1~1254회 분석` · `직전 1254회 (2026.12.12)` · 공 6개+보너스가 그려진다
+  · 내장 데이터에 제1255회(2026.12.19 · 4,14,16,23,31,45 + 27)가 들어 있고
+    배지 `1~1255회 분석` · `직전 1255회 (2026.12.19)` · 공 6개+보너스가 그려진다
   · 「🔄 최신 회차 확인」이 동행복권 조회 API 로 새 회차(1254)를 실제로 받아
     토스트 `1254회까지 반영했어요!` · 배지·직전 회차·메인 누적 당첨판까지 새로고침 없이 갱신
   · 받아 온 회차가 localStorage(lotto_extra_draws_v1)에 남고, 다음 방문에는 열자마자 복원
@@ -158,19 +158,19 @@ def main():
     with sync_playwright() as pw:
         browser = pw.chromium.launch()
 
-        # ---------------- 1) 내장 데이터에 1254회가 반영됐는가 ----------------
+        # ---------------- 1) 내장 데이터에 1255회가 반영됐는가 ----------------
         errors = []
         page = new_page(browser, errors)
-        check("내장 데이터 — 배지 1~1254회", page.inner_text("#roundBadge").strip() == "1~1254회 분석",
+        check("내장 데이터 — 배지 1~1255회", page.inner_text("#roundBadge").strip() == "1~1255회 분석",
               page.inner_text("#roundBadge"))
-        check("내장 데이터 — 직전 1254회 (2026.12.12)",
-              "1254" in page.inner_text("#latestInfo") and "2026.12.12" in page.inner_text("#latestInfo"),
+        check("내장 데이터 — 직전 1255회 (2026.12.19)",
+              "1255" in page.inner_text("#latestInfo") and "2026.12.19" in page.inner_text("#latestInfo"),
               page.inner_text("#latestInfo"))
         balls = page.evaluate("Array.from(document.querySelectorAll('#latestBalls .ball')).map(e => e.textContent.trim())")
-        check("내장 데이터 — 24,33,36,39,41,43 + 23",
-              [b for b in balls if b != "+"] == ["24", "33", "36", "39", "41", "43", "23"], balls)
+        check("내장 데이터 — 4,14,16,23,31,45 + 27",
+              [b for b in balls if b != "+"] == ["4", "14", "16", "23", "31", "45", "27"], balls)
         check("메인 — 자동 당첨확인 카드는 첫 화면에서 빠짐", page.evaluate(
-            "!document.getElementById('latestAutoCheck') && !document.body.innerText.includes('직전 1254회 자동 당첨확인')"))
+            "!document.getElementById('latestAutoCheck') && !document.body.innerText.includes('직전 1255회 자동 당첨확인')"))
         check("콘솔 오류 없음(기본 화면)", not errors, str(errors[:3]))
         page.context.close()
 
@@ -233,7 +233,7 @@ def main():
         check("네트워크 실패 — 안내창 '직접 조회가 어려워'", "직접 조회가 어려워" in body, body[:80])
         check("네트워크 실패 — 동행복권 당첨결과 링크", page.evaluate(
             "Array.from(document.querySelectorAll('#infoModalBody a')).some(a => a.href.includes('dhlottery.co.kr'))"))
-        check("네트워크 실패 — 화면은 1254회 그대로", "1254" in page.inner_text("#roundBadge"), page.inner_text("#roundBadge"))
+        check("네트워크 실패 — 화면은 1255회 그대로", "1255" in page.inner_text("#roundBadge"), page.inner_text("#roundBadge"))
         # 일부러 요청을 막은 경우라 'Failed to load resource' 는 정상 — 스크립트 오류만 봅니다.
         js_errors = [e for e in errors if "Failed to load resource" not in e]
         check("콘솔 오류 없음(실패 처리)", not js_errors, str(js_errors[:3]))
